@@ -4,6 +4,25 @@ Assistente pessoal de investimentos com **agente de IA**: organiza carteira, com
 
 > **Aviso:** ferramenta educacional e analítica. Não é recomendação de investimento, não substitui contador/consultor e não executa operações.
 
+## Demo
+
+**Mesa de previsões (PAPER)** — mercados Up/Down de cripto da Polymarket com livro real, modelo
+HAR σ + Student-t ν=5, inventário/hedge, payoff bowtie e **auto-melhoria** dos limites de entrada
+com base nos resultados (Brier, gap de calibração e edge realizado vs modelado):
+
+![Mesa de previsões](docs/prints/20-mesa-previsoes.jpeg)
+
+**Rotina diária** — o desk do dia: panorama, oportunidades pela régua do app, riscos da carteira,
+caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
+
+| Rotina diária | Chat do agente (37 ferramentas) |
+|---|---|
+| ![Rotina diária](docs/prints/21-rotina-diaria.jpeg) | ![Chat](docs/prints/22-chat.jpeg) |
+
+![Aprender a investir — 57 aulas em 11 trilhas](docs/prints/23-ensino.jpeg)
+
+> Todos os prints são do app rodando de verdade (dados de mercado ao vivo; operações em paper).
+
 ## Funcionalidades
 
 ### Plataforma
@@ -154,6 +173,18 @@ sem push automático).
 | Notificações de oportunidades |
 |---|
 | ![Notificações](docs/prints/19-notificacoes.jpeg) |
+
+| Mesa de previsões (PAPER) | Rotina diária |
+|---|---|
+| ![Mesa de previsões](docs/prints/20-mesa-previsoes.jpeg) | ![Rotina diária](docs/prints/21-rotina-diaria.jpeg) |
+
+| Chat / análise | Aprender a investir (57 aulas) |
+|---|---|
+| ![Chat](docs/prints/22-chat.jpeg) | ![Ensino](docs/prints/23-ensino.jpeg) |
+
+| Simulador de investimentos |
+|---|
+| ![Simulador](docs/prints/24-simulador.jpeg) |
 
 ## Estrutura
 
