@@ -49,6 +49,11 @@ export const routes: Routes = [
       { path: 'seer', component: SeerComponent },
       { path: 'learning', component: LearningComponent },
       { path: 'paper', component: PaperComponent },
+      {
+        path: 'prediction',
+        loadComponent: () =>
+          import('./pages/prediction/prediction.component').then((m) => m.PredictionComponent),
+      },
       { path: 'teach', component: TeachComponent },
       { path: 'discovery', component: DiscoveryComponent },
       { path: 'banking', component: BankingComponent },

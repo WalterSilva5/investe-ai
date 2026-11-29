@@ -35,6 +35,7 @@ import { TeachModule } from './modules/teach/teach.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { BusinessModule } from './modules/business/business.module';
 import { PaperModule } from './modules/paper/paper.module';
+import { PredictionModule } from './modules/prediction/prediction.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { PaperModule } from './modules/paper/paper.module';
     DiscoveryModule,
     PromptsModule,
     PaperModule,
+    PredictionModule,
     TeachModule,
     NotificationsModule,
   ],

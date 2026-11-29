@@ -158,6 +158,15 @@ Simulação de ordens: sem dinheiro real e sem execução em corretora. O ciclo 
 | GET | `/prompts/sim/results` | Runs recentes do backtest de prompts por classe de ativo |
 | GET | `/prompts/sim/best` | Melhor variante de prompt por classe (pela nota do backtest) |
 | POST | `/prompts/sim/run` | Roda a matriz de simulação: âncoras no passado × variantes × classes (leva minutos) |
+| GET | `/prediction/markets` | Mercados Up/Down 5m/15m (BTC/ETH/SOL/XRP) com livro CLOB, fairP (HAR+Student-t), edge e z-score |
+| GET | `/prediction/market/:slug` | Mercado + livro cru dos dois outcomes |
+| GET | `/prediction/desk` | Mesa PAPER completa: carteira, inventário, payoff bowtie, oportunidades, ask curve e feed |
+| GET | `/prediction/feed` | Últimos sinais do motor (edge buy, settlement, hedge…) |
+| POST | `/prediction/trade` | Trade paper manual (outcome, side, shares) |
+| POST | `/prediction/strategy/run` | Roda um ciclo do motor HFT direcional + hedge |
+| GET | `/prediction/calibration` | Calibração do modelo: Brier, gap, edge realizado vs modelado, buckets e config |
+| POST | `/prediction/tune` | Auto-ajuste manual da config (limitado: amostra ≥20, passos e tetos) |
+| GET | `/prediction/model` | Config vigente + eventos de ajuste recentes |
 | GET | `/daily` | Rotina diária: panorama, oportunidades (Vidente + Radar contrário), riscos da carteira (concentração, estresse, correlação), caixa e plano do dia (cache ~12h) |
 | POST | `/daily/refresh` | Recompõe a rotina diária agora |
 | GET | `/market/whatif` | Simulador (passado + cenários de futuro): valor inicial + aporte mensal + janela → valor final, lucro, ROI, anualizada (IRR), drawdown, ano a ano, comparativo CDI e cenários de futuro (12m) |

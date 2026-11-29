@@ -53,6 +53,7 @@ Assistente pessoal de investimentos com **agente de IA**: organiza carteira, com
 - **Simulações de prompt por classe**: backtest (`/prompts/sim/*`) mede qual instrução prevê melhor a direção futura por classe de ativo (banco, commodity, tech…) e a vencedora entra no chat automaticamente.
 - **Módulo de ensino**: 57 aulas em 11 trilhas (fundamentos, renda fixa, ações, FIIs/fundos, análise técnica avançada, macro e cenário, risco, psicologia, cripto, internacional, **day trade & viver de trading**) — cada aula com nível, tempo estimado, objetivos, 5–6 seções de teoria densa, exemplo ao vivo com dados reais, exercício corrigido na hora, takeaways e navegação anterior/próxima; progresso por trilha, barra de % e botão "continuar de onde parou".
 - **Notificações de oportunidades quentes**: sino no app com badge + painel e **notificações do navegador** quando surgir veredito `Oportunidade` ou `Reversão forte` (cron diário de varredura, dedupe por dia).
+- **Mesa de previsões (PAPER)**: mercados Up/Down 5m/15m da Polymarket (BTC/ETH/SOL/XRP) com livro real (CLOB), modelo **HAR σ + Student-t ν=5**, edge vs fees, enter-and-hold até liquidação, inventário/hedge, payoff bowtie, carteira com Brier e **auto-melhoria** dos limites de entrada baseada nos resultados (amostra ≥20, passos limitados, 1×/h).
 - **Paper trading (L2)**: propostas com justificativa executadas em carteira simulada, comparadas com CDI; sem dinheiro real.
 - Quota mensal, histórico de conversas, passos visíveis e auditoria.
 

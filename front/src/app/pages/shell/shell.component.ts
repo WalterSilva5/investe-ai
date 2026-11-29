@@ -227,6 +227,7 @@ export class ShellComponent {
     {
       title: 'Mercado & análise',
       items: [
+        { path: '/app/prediction', label: 'Mesa de previsões', icon: 'pi-bolt' },
         { path: '/app/analysis', label: 'Análise', icon: 'pi-chart-line' },
         { path: '/app/whatif', label: 'Simulador', icon: 'pi-replay' },
         { path: '/app/fixed-income', label: 'Renda fixa', icon: 'pi-percentage' },

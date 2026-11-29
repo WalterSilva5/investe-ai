@@ -835,3 +835,54 @@ model Notification {
   @@unique([tenantId, dedupeKey])
   @@index([tenantId, read, createdAt])
 }
+
+/// Histórico da mesa PAPER de previsões (Up or Down). `side` aceita BUY, SELL
+/// e SETTLE (liquidação sintética no vencimento). `fairPAtEntry`/`model`
+/// guardam o que o modelo dizia na entrada, para auto-melhoria posterior.
+model PredictionTrade {
+  id            String    @id @default(cuid())
+  tenantId      String
+  asset         String
+  window        String
+  marketSlug    String
+  outcome       String // 'UP' | 'DOWN'
+  side          String // 'BUY' | 'SELL' | 'SETTLE'
+  shares        Int
+  price         Float
+  pnlUsd        Float? // preenchido em SELL/SETTLE (realizado)
+  holdSeconds   Int? // em SELL/SETTLE
+  fairPAtEntry  Float? // fairP do lado comprado no momento da compra
+  model         String? // 'har' | 'fallback'
+  pricePaid     Float? // preço por share efetivamente pago (book walk)
+  resolvedUp    Boolean? // no SETTLE: true se UP venceu
+  settledAt     DateTime? // no SETTLE
+  createdAt     DateTime  @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, asset, window])
+  @@index([tenantId, marketSlug])
+}
+
+/// Configuração vigente do modelo da mesa de previsões por tenant.
+/// O desk lê `config` com fallback para os defaults; `calibration` guarda o
+/// último retrato medido (Brier, gap, edges e faixas) para auditoria.
+model PredictionModelState {
+  id          String   @id @default(cuid())
+  tenantId    String   @unique
+  config      Json
+  calibration Json?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+/// Trilha de auditoria de cada rodada de auto-ajuste (automática ou manual).
+model PredictionTuneEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  kind      String   // 'auto' | 'manual'
+  changes   Json     // [{param, from, to, reason}]
+  metrics   Json     // brier, gap, edgeRealizado, edgeModelado, n
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
