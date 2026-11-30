@@ -1,4 +1,4 @@
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -52,16 +52,22 @@ export interface ProviderConfig {
 
 /** Adaptador para qualquer endpoint compatível com OpenAI. */
 export class OpenAICompatibleProvider {
-  private readonly client: OpenAI;
+  private client: OpenAI | null = null;
 
-  constructor(private readonly config: ProviderConfig) {
-    this.client = new OpenAI({
-      apiKey: config.apiKey || 'not-needed',
-      baseURL: config.baseUrl,
-      defaultHeaders: config.extraHeaders,
+  constructor(private readonly config: ProviderConfig) {}
+
+  /** Carrega o SDK da OpenAI só na primeira chamada (sidecar lite leve). */
+  private async getClient(): Promise<OpenAI> {
+    if (this.client) return this.client;
+    const { default: OpenAIClient } = await import('openai');
+    this.client = new OpenAIClient({
+      apiKey: this.config.apiKey || 'not-needed',
+      baseURL: this.config.baseUrl,
+      defaultHeaders: this.config.extraHeaders,
       maxRetries: 1,
       timeout: 120_000,
     });
+    return this.client;
   }
 
   async chat(messages: ChatMessage[], options: ChatOptions = {}): Promise<ChatResult> {
@@ -70,7 +76,8 @@ export class OpenAICompatibleProvider {
       throw new Error('Nenhum modelo definido para este provedor.');
     }
 
-    const response = await this.client.chat.completions.create({
+    const client = await this.getClient();
+    const response = await client.chat.completions.create({
       model,
       messages: messages as never,
       temperature: options.temperature ?? 0.3,
@@ -133,7 +140,8 @@ export class OpenAICompatibleProvider {
     if (!model) {
       throw new Error('Nenhum modelo definido para este provedor.');
     }
-    const stream = await this.client.chat.completions.create({
+    const client = await this.getClient();
+    const stream = await client.chat.completions.create({
       model,
       messages: messages as never,
       temperature: options.temperature ?? 0.3,
@@ -149,7 +157,8 @@ export class OpenAICompatibleProvider {
   }
 
   async listModels(): Promise<string[]> {
-    const list = await this.client.models.list();
+    const client = await this.getClient();
+    const list = await client.models.list();
     return list.data.map((m) => m.id).sort();
   }
 

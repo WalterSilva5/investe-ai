@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "wsi-invest-ai",
+  "version": "0.1.0",
+  "identifier": "dev.wsi-invest-ai.desktop",
+  "build": {
+    "frontendDist": "../web"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["appimage", "deb"],
+    "shortDescription": "wsi-invest-ai — assistente de investimentos",
+    "longDescription": "wsi-invest-ai — assistente pessoal de investimentos com agente de IA: UI Angular servida pelo backend NestJS lite (sidecar) na mesma origem, com banco SQLite no diretório do usuário.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../../back/dist-lite": "sidecar/back/dist-lite",
+      "../../back/node_modules": "sidecar/back/node_modules",
+      "../../back/prisma/template.db": "template.db",
+      "../../front/dist/front/browser": "ui"
+    }
+  }
+}

@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { createReadStream, promises as fs } from 'fs';
 import { basename, extname, join } from 'path';
-import { PDFParse } from 'pdf-parse';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 
@@ -211,13 +210,13 @@ export class DocumentsService {
   }
 
   private async extractPdfText(buffer: Buffer): Promise<string> {
-    let parser: PDFParse | undefined;
+    const { PDFParse } = await import('pdf-parse');
+    const parser = new PDFParse({ data: buffer });
     try {
-      parser = new PDFParse({ data: buffer });
       const result = await parser.getText();
       return result.text;
     } finally {
-      await parser?.destroy();
+      await parser.destroy();
     }
   }
 }

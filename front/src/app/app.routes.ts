@@ -54,6 +54,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/prediction/prediction.component').then((m) => m.PredictionComponent),
       },
+      {
+        path: 'prediction/agents',
+        loadComponent: () =>
+          import('./pages/prediction-agents/prediction-agents.component').then(
+            (m) => m.PredictionAgentsComponent,
+          ),
+      },
       { path: 'teach', component: TeachComponent },
       { path: 'discovery', component: DiscoveryComponent },
       { path: 'banking', component: BankingComponent },

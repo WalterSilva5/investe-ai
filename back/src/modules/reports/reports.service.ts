@@ -1,7 +1,4 @@
 import { Injectable } from '@nestjs/common';
-// pdfkit é CommonJS; com esModuleInterop=false o default import vira undefined.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const PDFDocument = require('pdfkit');
 import { PrismaService } from '../../prisma/prisma.service';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 
@@ -80,6 +77,9 @@ export class ReportsService {
     const summary = await this.portfolios.summary(tenantId, portfolioId);
     const positions = await this.portfolios.positions(tenantId, portfolioId);
 
+    // pdfkit é CommonJS e pesado; carrega só quando o PDF é realmente pedido.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const PDFDocument = require('pdfkit');
     const doc = new PDFDocument({ size: 'A4', margin: 48 });
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));

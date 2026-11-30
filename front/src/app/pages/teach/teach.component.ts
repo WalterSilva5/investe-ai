@@ -112,7 +112,7 @@ interface LessonContent {
   imports: [FormsModule, RouterLink, CardModule, ButtonModule, TagModule, PriceChartComponent],
   template: `
     @if (!lesson()) {
-      <h1 class="page-title">Aprender a investir</h1>
+      <h1 class="page-title">Learning</h1>
       <p class="page-sub">
         Formação completa: teoria densa, exemplos com <strong>dados reais do app</strong> e
         exercícios corrigidos na hora. Siga a ordem das trilhas — cada uma constrói a próxima.
@@ -188,7 +188,7 @@ interface LessonContent {
       }
     } @else if (lesson(); as current) {
       <p class="muted small" style="margin-bottom:4px">
-        <a routerLink="/app/teach" (click)="back(); $event.preventDefault()" style="cursor:pointer">Aprender</a>
+        <a routerLink="/app/teach" (click)="back(); $event.preventDefault()" style="cursor:pointer">Learning</a>
         @if (current.trackLabel) { · {{ current.trackLabel }} }
         @if (current.trackPosition) { · aula {{ current.trackPosition.index }}/{{ current.trackPosition.total }} da trilha }
         @if (current.globalPosition) { · {{ current.globalPosition.index }}/{{ current.globalPosition.total }} no curso }

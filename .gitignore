@@ -11,3 +11,6 @@ back/prisma/*.db
 
 # Backups locais
 backups/
+
+# backend lite do app nativo (gerado por build:lite)
+back/dist-lite/

@@ -1844,7 +1844,8 @@ const DESK_STYLES = `
         <header class="panel-head">
           <span class="idx">07</span> Auto-melhoria
           <span class="grow"></span>
-          <span class="calib-hint">atua só com amostra ≥ 20 · 1×/hora</span>
+          <span class="calib-hint">legado · a auto-melhoria ativa está no laboratório</span>
+          <a class="act ghost" href="/app/prediction/agents">Laboratório de estratégias →</a>
           <button type="button" class="act ghost" [disabled]="tuning()" (click)="runTune()">
             <i
               class="pi"

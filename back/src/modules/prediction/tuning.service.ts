@@ -451,6 +451,7 @@ export class TuningService {
   @Cron('*/10 * * * *')
   async autoTuneSweep(): Promise<void> {
     if (process.env.ENABLE_CRON === 'false') return;
+    if (process.env.PREDICTION_TOURNAMENT === 'true') return;
 
     let tenants: string[] = [];
     try {

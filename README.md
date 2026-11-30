@@ -12,6 +12,16 @@ com base nos resultados (Brier, gap de calibração e edge realizado vs modelado
 
 ![Mesa de previsões](docs/prints/20-mesa-previsoes.jpeg)
 
+**App nativo (Tauri)** — a mesma mesa rodando na janela nativa do wsi-invest-ai, com backend
+lite próprio (porta 9780, banco local) e sem Electron:
+
+![App nativo wsi-invest-ai](docs/prints/25-wsi-nativo.jpeg)
+
+**Laboratório de estratégias (SIMULADO)** — 9 estratégias de regras e IA com prompt, saldo e regras próprias;
+ranking por ROI/Brier/drawdown e gate de “candidato a real” (sem ordens reais):
+
+![Laboratório de estratégias](docs/prints/26-torneio-agentes.jpeg)
+
 **Rotina diária** — o desk do dia: panorama, oportunidades pela régua do app, riscos da carteira,
 caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 
@@ -19,7 +29,7 @@ caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 |---|---|
 | ![Rotina diária](docs/prints/21-rotina-diaria.jpeg) | ![Chat](docs/prints/22-chat.jpeg) |
 
-![Aprender a investir — 57 aulas em 11 trilhas](docs/prints/23-ensino.jpeg)
+![Learning — 57 aulas em 11 trilhas](docs/prints/23-ensino.jpeg)
 
 > Todos os prints são do app rodando de verdade (dados de mercado ao vivo; operações em paper).
 
@@ -73,6 +83,8 @@ caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 - **Módulo de ensino**: 57 aulas em 11 trilhas (fundamentos, renda fixa, ações, FIIs/fundos, análise técnica avançada, macro e cenário, risco, psicologia, cripto, internacional, **day trade & viver de trading**) — cada aula com nível, tempo estimado, objetivos, 5–6 seções de teoria densa, exemplo ao vivo com dados reais, exercício corrigido na hora, takeaways e navegação anterior/próxima; progresso por trilha, barra de % e botão "continuar de onde parou".
 - **Notificações de oportunidades quentes**: sino no app com badge + painel e **notificações do navegador** quando surgir veredito `Oportunidade` ou `Reversão forte` (cron diário de varredura, dedupe por dia).
 - **Mesa de previsões (PAPER)**: mercados Up/Down 5m/15m da Polymarket (BTC/ETH/SOL/XRP) com livro real (CLOB), modelo **HAR σ + Student-t ν=5**, edge vs fees, enter-and-hold até liquidação, inventário/hedge, payoff bowtie, carteira com Brier e **auto-melhoria** dos limites de entrada baseada nos resultados (amostra ≥20, passos limitados, 1×/h).
+- **Laboratório de estratégias (SIMULADO)**: estratégias de **regras** e **IA** com prompts, saldo (US$ 1.000) e configurações próprias rodando em paralelo; **teste automático com duração** (1/3/5/15/30/60/120 min) que para ao encontrar uma boa candidata, **auto-loop com otimização dirigida**, ranking por retorno/calibração/queda e holdout recente, página `/app/prediction/agents`. O runner limita vantagem extrema, mostra “—” para estratégia sem amostra e o teste para ao encontrar uma boa candidata (≥15 operações encerradas). Nenhuma ordem real é executada.
+- **Tema desk**: dark navy + verde, títulos com marcador, números em mono, cards/painéis densos e tabelas escuras; o tema claro continua no toggle do menu.
 - **Paper trading (L2)**: propostas com justificativa executadas em carteira simulada, comparadas com CDI; sem dinheiro real.
 - Quota mensal, histórico de conversas, passos visíveis e auditoria.
 
@@ -112,6 +124,27 @@ cd back && npm install && npx prisma db push && npm run seed && npm run build
 cd back && nohup node dist/main > /tmp/wsi-api.log 2>&1 &
 cd ../front && npm install && npm start -- --host 0.0.0.0
 ```
+
+## App nativo (Tauri)
+
+O mesmo produto roda como aplicativo nativo leve (Tauri v2 + WebView do sistema), com a UI
+Angular servida pelo backend NestJS **lite** na mesma origem — sem Electron e sem `ng serve`.
+
+```bash
+./scripts/build-tauri.sh                 # Angular + backend lite + template.db + CLI
+cd desktop-tauri && npm run dev          # abre a janela nativa
+# ou, para gerar o binário:
+cd desktop-tauri && npx tauri build --no-bundle
+```
+
+- Janela em **http://127.0.0.1:9780** (API + UI na mesma porta), banco em
+  `~/.config/wsi-invest-ai/wsi-invest-ai.db` e log do sidecar em
+  `~/.config/wsi-invest-ai/tauri-sidecar.log`.
+- O backend lite carrega os módulos do app **sem o AuthModule** (`AUTH_ENABLED=false`, tenant
+  `local`): carteira, mercado, análise, rotina, ensino, paper e a **mesa de previsões**.
+- A mesa opera em paper pelo cron do próprio sidecar (`*/1` para a estratégia e `*/10` para a
+  auto-melhoria), mesmo com a janela fechada.
+- Atalho KDE: `scripts/wsi-invest-ai-desktop.sh` (o `.desktop` instalado aponta para ele).
 
 ## Instalar com um agente de IA
 
@@ -178,13 +211,17 @@ sem push automático).
 |---|---|
 | ![Mesa de previsões](docs/prints/20-mesa-previsoes.jpeg) | ![Rotina diária](docs/prints/21-rotina-diaria.jpeg) |
 
-| Chat / análise | Aprender a investir (57 aulas) |
+| Chat / análise | Learning (57 aulas) |
 |---|---|
 | ![Chat](docs/prints/22-chat.jpeg) | ![Ensino](docs/prints/23-ensino.jpeg) |
 
 | Simulador de investimentos |
 |---|
 | ![Simulador](docs/prints/24-simulador.jpeg) |
+
+| App nativo (Tauri) | Laboratório de estratégias (PAPER) |
+|---|---|
+| ![App nativo](docs/prints/25-wsi-nativo.jpeg) | ![Torneio](docs/prints/26-torneio-agentes.jpeg) |
 
 ## Estrutura
 
@@ -214,6 +251,8 @@ wsi-invest-ai/
 | [Agente de IA](docs/11-agente-de-ia.md) | arquitetura, tools, memória, streaming |
 | [Radar de oportunidades](docs/12-oportunidades.md) | narrativas, ciclo de hype, risco e ética |
 | [Oportunidades de negócio](docs/13-negocios.md) | perfil profissional, tipos de negócio e geração de ideias |
+| [App nativo (Tauri)](docs/16-desktop-tauri.md) | shell Tauri, sidecar lite, banco local e build |
+| [Laboratório de estratégias](docs/17-torneio-agentes.md) | estratégias de regras/IA, saldo, ranking, otimização e critérios |
 
 ## Scripts
 
@@ -222,6 +261,8 @@ wsi-invest-ai/
 | `scripts/up.sh` | Sobe API + front (SQLite, sem Docker) |
 | `scripts/backup.sh` | Backup do SQLite `dev.db` (retém 7 dias) |
 | `scripts/restore.sh` | Restaura a partir de um `.db` |
+| `scripts/build-tauri.sh` | Prepara o app nativo (Angular + lite + template + CLI) |
+| `scripts/wsi-invest-ai-desktop.sh` | Abre a janela nativa Tauri |
 
 ## Variáveis principais (`back/.env`)
 

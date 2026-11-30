@@ -19,6 +19,8 @@ interface NavItem {
   path: string;
   label: string;
   icon: string;
+  /** Marca só a rota exata (evita o pai ficar ativo junto com uma rota filha). */
+  exact?: boolean;
 }
 
 interface NavGroup {
@@ -118,7 +120,12 @@ interface NavGroup {
           <div class="nav-group-title">{{ group.title }}</div>
         }
         @for (item of group.items; track item.path) {
-          <a [routerLink]="item.path" routerLinkActive="active" (click)="drawer.set(false)">
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            (click)="drawer.set(false)"
+          >
             <i class="pi {{ item.icon }}"></i> {{ item.label }}
             @if (item.path === '/app/insights' && insights.unread() > 0) {
               <p-badge [value]="insights.unread()" severity="info" />
@@ -203,7 +210,7 @@ export class ShellComponent {
   readonly dialog = signal(false);
   readonly creating = signal(false);
   readonly companyError = signal<string | null>(null);
-  readonly dark = signal(localStorage.getItem('wsi.theme') === 'dark');
+  readonly dark = signal(localStorage.getItem('wsi.theme') !== 'light');
 
   companyName = '';
   companyKind: 'PERSONAL' | 'COMPANY' = 'PERSONAL';
@@ -227,7 +234,8 @@ export class ShellComponent {
     {
       title: 'Mercado & análise',
       items: [
-        { path: '/app/prediction', label: 'Mesa de previsões', icon: 'pi-bolt' },
+        { path: '/app/prediction', label: 'Mesa de previsões', icon: 'pi-bolt', exact: true },
+        { path: '/app/prediction/agents', label: 'Laboratório de estratégias', icon: 'pi-sliders-h' },
         { path: '/app/analysis', label: 'Análise', icon: 'pi-chart-line' },
         { path: '/app/whatif', label: 'Simulador', icon: 'pi-replay' },
         { path: '/app/fixed-income', label: 'Renda fixa', icon: 'pi-percentage' },
@@ -242,7 +250,7 @@ export class ShellComponent {
         { path: '/app/finance', label: 'Finanças', icon: 'pi-wallet' },
         { path: '/app/banking', label: 'Extratos', icon: 'pi-receipt' },
         { path: '/app/notes', label: 'Diário', icon: 'pi-file-edit' },
-        { path: '/app/teach', label: 'Aprender a investir', icon: 'pi-book' },
+        { path: '/app/teach', label: 'Learning', icon: 'pi-book' },
       ],
     },
     {

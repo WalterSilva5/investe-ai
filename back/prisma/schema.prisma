@@ -54,46 +54,46 @@ model Tenant {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 
-  memberships  Membership[]
-  portfolios   Portfolio[]
-  credentials  ProviderCredential[]
-  conversations Conversation[]
-  audits       AuditEvent[]
-  policies     InvestmentPolicy[]
-  goals        Goal[]
-  alerts       AlertRule[]
-  usages       AiUsage[]
-  imports      ImportJob[]
-  documents    Document[]
-  memories     Memory[]
-  insights     Insight[]
-  statements   BankStatement[]
-  financeBooks FinanceBook[]
+  memberships       Membership[]
+  portfolios        Portfolio[]
+  credentials       ProviderCredential[]
+  conversations     Conversation[]
+  audits            AuditEvent[]
+  policies          InvestmentPolicy[]
+  goals             Goal[]
+  alerts            AlertRule[]
+  usages            AiUsage[]
+  imports           ImportJob[]
+  documents         Document[]
+  memories          Memory[]
+  insights          Insight[]
+  statements        BankStatement[]
+  financeBooks      FinanceBook[]
   opportunityBriefs OpportunityBrief[]
-  cycleSummaries CycleSummary[]
-  actionDigests ActionDigest[]
-  signalLogs SignalLog[]
-  trackedSymbols TrackedSymbol[]
-  promptEvalRuns PromptEvalRun[]
-  lessonProgress LessonProgress[]
-  notifications Notification[]
-  businessProfile BusinessProfile?
-  businessIdeas BusinessIdea[]
-  orderProposals OrderProposal[]
+  cycleSummaries    CycleSummary[]
+  actionDigests     ActionDigest[]
+  signalLogs        SignalLog[]
+  trackedSymbols    TrackedSymbol[]
+  promptEvalRuns    PromptEvalRun[]
+  lessonProgress    LessonProgress[]
+  notifications     Notification[]
+  businessProfile   BusinessProfile?
+  businessIdeas     BusinessIdea[]
+  orderProposals    OrderProposal[]
 }
 
 model User {
-  id             String    @id @default(cuid())
-  email          String    @unique
-  passwordHash   String?
-  name           String?
-  googleId       String?   @unique
-  emailVerifiedAt DateTime?
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String?
+  name             String?
+  googleId         String?   @unique
+  emailVerifiedAt  DateTime?
   twoFactorSecret  String?
   twoFactorEnabled Boolean   @default(false)
-  status         String    @default("active")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  status           String    @default("active")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   memberships   Membership[]
   refreshTokens RefreshToken[]
@@ -117,12 +117,12 @@ model Membership {
 }
 
 model RefreshToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -150,16 +150,16 @@ model ProviderCredential {
 }
 
 model Conversation {
-  id         String   @id @default(cuid())
-  tenantId   String
-  userId     String
-  title      String?
-  providerId String?
-  model      String?
-  summary    String?
-  summaryCount Int    @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id           String   @id @default(cuid())
+  tenantId     String
+  userId       String
+  title        String?
+  providerId   String?
+  model        String?
+  summary      String?
+  summaryCount Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -201,14 +201,14 @@ model ToolCall {
 }
 
 model AuditEvent {
-  id       String   @id @default(cuid())
-  tenantId String
-  userId   String?
-  action   String
-  entity   String?
-  entityId String?
-  metadata Json?
-  ip       String?
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  ip        String?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -249,13 +249,13 @@ model Account {
 }
 
 model Asset {
-  id       String    @id @default(cuid())
-  symbol   String
-  name     String
-  type     AssetType
-  currency String    @default("BRL")
-  metadata Json?
-  createdAt DateTime @default(now())
+  id        String    @id @default(cuid())
+  symbol    String
+  name      String
+  type      AssetType
+  currency  String    @default("BRL")
+  metadata  Json?
+  createdAt DateTime  @default(now())
 
   prices       Price[]
   transactions Transaction[]
@@ -271,8 +271,8 @@ model Transaction {
   accountId   String?
   assetId     String
   type        TransactionType
-  quantity    Decimal        
-  price       Decimal        
+  quantity    Decimal
+  price       Decimal
   fees        Decimal         @default(0)
   date        DateTime
   notes       String?
@@ -307,7 +307,7 @@ model Price {
   id        String   @id @default(cuid())
   assetId   String
   date      DateTime
-  close     Decimal 
+  close     Decimal
   source    String
   fetchedAt DateTime @default(now())
 
@@ -318,22 +318,22 @@ model Price {
 }
 
 model FxRate {
-  id     String   @id @default(cuid())
-  pair   String
-  date   DateTime
-  rate   Decimal 
-  source String
+  id        String   @id @default(cuid())
+  pair      String
+  date      DateTime
+  rate      Decimal
+  source    String
   fetchedAt DateTime @default(now())
 
   @@unique([pair, date])
 }
 
 model MacroSeries {
-  id     String   @id @default(cuid())
-  code   String
-  date   DateTime
-  value  Decimal 
-  source String
+  id        String   @id @default(cuid())
+  code      String
+  date      DateTime
+  value     Decimal
+  source    String
   fetchedAt DateTime @default(now())
 
   @@unique([code, date])
@@ -341,14 +341,14 @@ model MacroSeries {
 }
 
 model FixedIncomeRate {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   issuer    String
   product   String
   indexer   String
-  rate      Decimal 
+  rate      Decimal
   maturity  DateTime?
   source    String
-  fetchedAt DateTime @default(now())
+  fetchedAt DateTime  @default(now())
 
   @@index([issuer, product])
 }
@@ -367,13 +367,13 @@ model InvestmentPolicy {
 }
 
 model Goal {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   tenantId     String
   name         String
   targetAmount Decimal
   targetDate   DateTime?
-  priority     Int      @default(1)
-  createdAt    DateTime @default(now())
+  priority     Int       @default(1)
+  createdAt    DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -386,7 +386,7 @@ model Goal {
 model FinanceBook {
   id               String   @id @default(cuid())
   tenantId         String
-  kind             String   // 'pessoal' | 'empresa'
+  kind             String // 'pessoal' | 'empresa'
   label            String
   cashBalance      Decimal  @default(0)
   emergencyReserve Decimal  @default(0)
@@ -402,7 +402,7 @@ model FinanceBook {
 model FinanceEntry {
   id        String   @id @default(cuid())
   bookId    String
-  kind      String   // 'income' | 'expense'
+  kind      String // 'income' | 'expense'
   amount    Decimal
   category  String?
   note      String?
@@ -429,10 +429,10 @@ model AlertRule {
 }
 
 model AlertEvent {
-  id        String   @id @default(cuid())
-  ruleId    String
-  firedAt   DateTime @default(now())
-  payload   Json?
+  id      String   @id @default(cuid())
+  ruleId  String
+  firedAt DateTime @default(now())
+  payload Json?
 
   rule AlertRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
 
@@ -440,16 +440,16 @@ model AlertEvent {
 }
 
 model AiUsage {
-  id        String   @id @default(cuid())
-  tenantId  String
-  userId    String
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String
   providerId String
-  model     String
-  tokensIn  Int      @default(0)
-  tokensOut Int      @default(0)
-  cost      Decimal  @default(0)
-  task      String?
-  createdAt DateTime @default(now())
+  model      String
+  tokensIn   Int      @default(0)
+  tokensOut  Int      @default(0)
+  cost       Decimal  @default(0)
+  task       String?
+  createdAt  DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -553,14 +553,14 @@ model Insight {
 }
 
 model BankStatement {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   tenantId    String
   name        String
   institution String?
-  source      String   @default("OFX")
+  source      String    @default("OFX")
   periodStart DateTime?
   periodEnd   DateTime?
-  importedAt  DateTime @default(now())
+  importedAt  DateTime  @default(now())
 
   tenant       Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   transactions BankTransaction[]
@@ -805,14 +805,14 @@ model PromptSimRun {
 }
 
 model LessonProgress {
-  id         String   @id @default(cuid())
-  tenantId   String
-  lessonId   String
-  attempts   Int      @default(0)
-  correct    Boolean  @default(false)
+  id          String    @id @default(cuid())
+  tenantId    String
+  lessonId    String
+  attempts    Int       @default(0)
+  correct     Boolean   @default(false)
   completedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -840,23 +840,23 @@ model Notification {
 /// e SETTLE (liquidação sintética no vencimento). `fairPAtEntry`/`model`
 /// guardam o que o modelo dizia na entrada, para auto-melhoria posterior.
 model PredictionTrade {
-  id            String    @id @default(cuid())
-  tenantId      String
-  asset         String
-  window        String
-  marketSlug    String
-  outcome       String // 'UP' | 'DOWN'
-  side          String // 'BUY' | 'SELL' | 'SETTLE'
-  shares        Int
-  price         Float
-  pnlUsd        Float? // preenchido em SELL/SETTLE (realizado)
-  holdSeconds   Int? // em SELL/SETTLE
-  fairPAtEntry  Float? // fairP do lado comprado no momento da compra
-  model         String? // 'har' | 'fallback'
-  pricePaid     Float? // preço por share efetivamente pago (book walk)
-  resolvedUp    Boolean? // no SETTLE: true se UP venceu
-  settledAt     DateTime? // no SETTLE
-  createdAt     DateTime  @default(now())
+  id           String    @id @default(cuid())
+  tenantId     String
+  asset        String
+  window       String
+  marketSlug   String
+  outcome      String // 'UP' | 'DOWN'
+  side         String // 'BUY' | 'SELL' | 'SETTLE'
+  shares       Int
+  price        Float
+  pnlUsd       Float? // preenchido em SELL/SETTLE (realizado)
+  holdSeconds  Int? // em SELL/SETTLE
+  fairPAtEntry Float? // fairP do lado comprado no momento da compra
+  model        String? // 'har' | 'fallback'
+  pricePaid    Float? // preço por share efetivamente pago (book walk)
+  resolvedUp   Boolean? // no SETTLE: true se UP venceu
+  settledAt    DateTime? // no SETTLE
+  createdAt    DateTime  @default(now())
 
   @@index([tenantId, createdAt])
   @@index([tenantId, asset, window])
@@ -879,10 +879,159 @@ model PredictionModelState {
 model PredictionTuneEvent {
   id        String   @id @default(cuid())
   tenantId  String
-  kind      String   // 'auto' | 'manual'
-  changes   Json     // [{param, from, to, reason}]
-  metrics   Json     // brier, gap, edgeRealizado, edgeModelado, n
+  kind      String // 'auto' | 'manual'
+  changes   Json // [{param, from, to, reason}]
+  metrics   Json // brier, gap, edgeRealizado, edgeModelado, n
   createdAt DateTime @default(now())
 
+  @@index([tenantId, createdAt])
+}
+
+/// Agente do torneio PAPER: carteira, tese/prompt e configuração próprios.
+/// `kind` = 'quant' (regras determinísticas) ou 'llm' (prompt decide a entrada).
+model PredictionAgent {
+  id              String    @id @default(cuid())
+  tenantId        String
+  name            String
+  kind            String // 'quant' | 'llm'
+  status          String    @default("ACTIVE") // ACTIVE | PAUSED | RETIRED
+  prompt          String
+  config          Json
+  generation      Int       @default(1)
+  parentId        String?
+  initialBankroll Float     @default(1000)
+  cash            Float     @default(1000)
+  equity          Float     @default(1000)
+  peakEquity      Float     @default(1000)
+  realizedPnl     Float     @default(0)
+  tradesCount     Int       @default(0)
+  settledCount    Int       @default(0)
+  wins            Int       @default(0)
+  losses          Int       @default(0)
+  brierSum        Float     @default(0)
+  brierCount      Int       @default(0)
+  lastRunAt       DateTime?
+  lastDecisionAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  trades    PredictionAgentTrade[]
+  snapshots PredictionAgentSnapshot[]
+  decisions PredictionAgentDecision[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+/// Cada compra, venda e liquidação simulada de um agente.
+model PredictionAgentTrade {
+  id           String    @id @default(cuid())
+  agentId      String
+  tenantId     String
+  asset        String
+  window       String
+  marketSlug   String
+  outcome      String // 'UP' | 'DOWN'
+  side         String // 'BUY' | 'SELL' | 'SETTLE'
+  shares       Int
+  price        Float
+  costUsd      Float? // custo da compra
+  proceedsUsd  Float? // venda/liquidação
+  pnlUsd       Float? // realizado
+  holdSeconds  Int?
+  fairPAtEntry Float? // fairP do lado comprado (ou média na liquidação)
+  model        String? // 'har' | 'fallback'
+  pricePaid    Float?
+  resolvedUp   Boolean? // no SETTLE
+  settledAt    DateTime? // no SETTLE
+  createdAt    DateTime  @default(now())
+
+  agent PredictionAgent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, createdAt])
+  @@index([agentId, marketSlug])
+  @@index([tenantId, createdAt])
+}
+
+/// Retrato periódico do equity do agente para a curva e o drawdown.
+model PredictionAgentSnapshot {
+  id        String   @id @default(cuid())
+  agentId   String
+  equity    Float
+  cash      Float
+  pnlUsd    Float
+  drawdown  Float
+  brier     Float?
+  trades    Int
+  createdAt DateTime @default(now())
+
+  agent PredictionAgent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, createdAt])
+}
+
+/// Decisão auditável do agente LLM (uma por slug de mercado).
+model PredictionAgentDecision {
+  id            String   @id @default(cuid())
+  agentId       String
+  tenantId      String
+  asset         String
+  window        String
+  marketSlug    String
+  action        String // 'BUY_UP' | 'BUY_DOWN' | 'HOLD'
+  confidence    Float?
+  sizePct       Float?
+  reason        String?
+  raw           String?
+  promptVersion Int      @default(1)
+  tokensIn      Int?
+  tokensOut     Int?
+  createdAt     DateTime @default(now())
+
+  agent PredictionAgent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, marketSlug])
+  @@index([agentId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
+/// Trilha de cada rodada de evolução do torneio (quem venceu, quem saiu,
+/// quais filhos foram gerados e com quais mudanças).
+model PredictionEvolution {
+  id         String   @id @default(cuid())
+  tenantId   String
+  generation Int
+  kind       String // 'auto' | 'manual'
+  summary    Json
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+/// Sessão de busca automática do torneio: roda por uma duração limitada ou
+/// até encontrar um agente promissor/pronto para avaliação manual.
+model PredictionTournamentRun {
+  id             String    @id @default(cuid())
+  tenantId       String
+  status         String // RUNNING | FOUND | EXPIRED | STOPPED
+  durationMin    Int
+  startedAt      DateTime  @default(now())
+  endsAt         DateTime
+  endedAt        DateTime?
+  cycles         Int       @default(0)
+  trades         Int       @default(0)
+  settled        Int       @default(0)
+  bestAgentId    String?
+  foundAgentId   String?
+  foundKind      String? // 'promising' | 'ready'
+  autoLoop       Boolean   @default(false)
+  loopGeneration Int       @default(1)
+  maxGenerations Int       @default(1)
+  parentRunId    String?
+  summary        Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([tenantId, status])
   @@index([tenantId, createdAt])
 }

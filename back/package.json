@@ -9,6 +9,8 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
+    "build:lite": "tsc -p tsconfig.build-lite.json",
+    "start:lite": "node dist-lite/main-lite.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",

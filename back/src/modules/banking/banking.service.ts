@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Transaction } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PDFParse } from 'pdf-parse';
 import { ImportStatementDto } from './dto/import-statement.dto';
 
 interface ParsedTransaction {
@@ -379,9 +378,9 @@ export class BankingService {
   }
 
   private async parsePdf(buffer: Buffer): Promise<ParsedTransaction[]> {
-    let parser: PDFParse | undefined;
+    const { PDFParse } = await import('pdf-parse');
+    const parser = new PDFParse({ data: buffer });
     try {
-      parser = new PDFParse({ data: buffer });
       const result = await parser.getText();
       return this.extractPdfTransactions(result.text);
     } catch (error) {
@@ -389,7 +388,7 @@ export class BankingService {
         `Não foi possível extrair texto do PDF: ${(error as Error).message}. PDFs escaneados (imagem) exigem OCR.`,
       );
     } finally {
-      await parser?.destroy();
+      await parser.destroy();
     }
   }
 

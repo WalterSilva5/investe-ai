@@ -1,0 +1,16 @@
+{
+  "name": "wsi-invest-ai-tauri",
+  "version": "0.1.0",
+  "private": true,
+  "description": "wsi-invest-ai — shell Tauri v2 sobre a UI Angular + sidecar NestJS",
+  "scripts": {
+    "dev": "tauri dev",
+    "dev:tray": "tauri dev --features tray",
+    "build": "tauri build",
+    "build:tray": "tauri build --features tray",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

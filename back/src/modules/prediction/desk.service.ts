@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { PredictionTrade } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BookLevel, fillAtSize } from './book';
@@ -218,6 +219,42 @@ export class DeskService {
   // ---------------------------------------------------------------------------
   // Leitura principal: desk + ciclo automático + settlement
   // ---------------------------------------------------------------------------
+
+  /**
+   * Cron: mantém a mesa operando 24/7 em paper (sem depender de alguém abrir
+   * a página). Varre os tenants com carteira (ou todos no modo local), os 4
+   * ativos e as 2 janelas; o ciclo em si continua protegido pelo throttle de
+   * 5s e pela config efetiva.
+   */
+  @Cron('*/1 * * * *')
+  async autoRunAll(): Promise<void> {
+    if (process.env.ENABLE_CRON === 'false') return;
+    if (process.env.PREDICTION_AUTO === 'false') return;
+    if (process.env.PREDICTION_TOURNAMENT === 'true') return;
+    try {
+      // No desktop/lite o banco é de um único usuário e pode não ter carteira
+      // cadastrada; nesse modo a mesa roda para todos os tenants locais.
+      const liteMode =
+        process.env.WSI_DESKTOP === 'lite' || process.env.AUTH_ENABLED === 'false';
+      const tenants = await this.prisma.tenant.findMany({
+        where: liteMode ? {} : { portfolios: { some: {} } },
+        select: { id: true },
+      });
+      for (const tenant of tenants) {
+        for (const asset of ASSETS) {
+          for (const marketWindow of WINDOWS) {
+            await this.desk(tenant.id, asset, marketWindow).catch((error) =>
+              this.logger.warn(
+                `prediction ${asset}/${marketWindow}: ${(error as Error).message.slice(0, 90)}`,
+              ),
+            );
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.warn(`prediction auto-run: ${(error as Error).message.slice(0, 90)}`);
+    }
+  }
 
   async desk(tenantId: string, assetInput = 'BTC', windowInput = '5m'): Promise<DeskSnapshot> {
     const { asset, window } = this.normalize(assetInput, windowInput);
@@ -499,6 +536,7 @@ export class DeskService {
     if (!market || market.secondsLeft <= 0) return null;
     if (state.lastFetchFailed) return null;
     if (process.env.PREDICTION_AUTO === 'false' && !force) return null;
+    if (process.env.PREDICTION_TOURNAMENT === 'true' && !force) return null;
     if (!force && Date.now() - state.lastCycleAt < CYCLE_MS) return state.lastDecision;
 
     state.lastCycleAt = Date.now();
