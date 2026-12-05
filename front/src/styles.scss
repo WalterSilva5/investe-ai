@@ -14,6 +14,8 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
   --sidebar-bg: #101828;
   --topbar-h: 60px;
+  /* Escala global da interface (1 = 100%). */
+  --ui-scale: 0.7;
 }
 
 .app-dark {
@@ -53,6 +55,11 @@ html, body {
   font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 15px;
   line-height: 1.5;
+}
+
+/* Escala global da interface: 70% do tamanho original. */
+body {
+  zoom: var(--ui-scale);
 }
 
 a { color: var(--primary); text-decoration: none; }
@@ -151,10 +158,10 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
+  /* Sem limite vertical: a sidebar acompanha todo o conteúdo e rola com a página. */
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
 }
 .sidebar .logo { color: #fff; font-weight: 800; font-size: 17px; margin: 0 8px 18px; }
 .sidebar .logo span { color: #7ea6ff; }
@@ -173,10 +180,17 @@ a:hover { text-decoration: underline; }
 .sidebar .spacer { flex: 1; }
 .sidebar .who { font-size: 12.5px; color: #98a2b3; padding: 0 12px 10px; word-break: break-all; }
 
-.workspace { padding: 0 8px 14px; display: flex; gap: 6px; }
-.workspace select { flex: 1; padding: 8px 10px; font-size: 13px; }
+.workspace {
+  padding: 0 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.workspace select { width: 100%; padding: 8px 10px; font-size: 13px; }
+.workspace p-select,
+.workspace .p-select { width: 100%; min-width: 0; }
 .workspace-add {
-  flex: 0 0 auto; padding: 8px 10px; border: 1px solid #344054; border-radius: 8px;
+  width: 100%; padding: 8px 10px; border: 1px solid #344054; border-radius: 8px;
   background: transparent; color: #7ea6ff; font-size: 12.5px; font-weight: 600; cursor: pointer;
 }
 .workspace-add:hover { background: #1d2939; }
@@ -319,6 +333,33 @@ a:hover { text-decoration: underline; }
   margin-top: 4px;
 }
 .sidebar a.active .nav-group-title { color: inherit; }
+
+/* Hubs expansíveis do menu enxuto (7 linhas, resto recolhido) */
+.nav-hub-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d0d5dd;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+}
+.nav-hub-head:hover { background: #1d2939; }
+.nav-hub-head .nav-hub-label { flex: 1; }
+.nav-hub-head .nav-hub-caret { font-size: 11px; opacity: .6; transition: transform 150ms ease; }
+.nav-hub-head.open .nav-hub-caret { transform: rotate(180deg); }
+.nav-hub-head.active-child { color: #fff; background: #101b2a; }
+.nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 10px; padding-left: 8px; border-left: 1px solid #223047; }
+.nav-sub a { font-size: 13px; padding: 7px 10px; }
+.app-dark .nav-hub-head { color: #9fb0c6; }
+.app-dark .nav-hub-head:hover { background: #101b2a; color: #e6edf7; }
+.app-dark .nav-hub-head.active-child { background: #101b2a; color: #fff; }
 
 /* Chat flutuante global */
 .cw-fab {

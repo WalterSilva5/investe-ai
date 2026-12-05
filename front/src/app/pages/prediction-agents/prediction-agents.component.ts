@@ -2021,37 +2021,6 @@ const ARENA_STYLES = `
         </div>
       </header>
 
-      <div class="a-help-grid">
-        <section class="a-help">
-          <h3 class="a-help-title"><i class="pi pi-info-circle" aria-hidden="true"></i> Como funciona</h3>
-          <div class="a-help-body">
-            <p><b>1. Teste simulado.</b> Cada estratégia começa com mil dólares simulados.</p>
-            <p><b>2. Ela decide sozinha.</b> Compra Alta/Baixa quando o preço do mercado está diferente da probabilidade estimada.</p>
-            <p><b>3. O resultado é o que conta.</b> A operação fica até o mercado encerrar; acertos, lucro e queda entram no ranking.</p>
-            <p><b>4. O teste termina sozinho.</b> Ele roda pelo tempo escolhido e para ao encontrar uma boa candidata ou quando o tempo acaba.</p>
-          </div>
-          <div class="a-glossary">
-            <span><b>Acertos:</b> operações encerradas com lucro</span>
-            <span><b>Retorno:</b> lucro sobre o saldo inicial</span>
-            <span><b>Calibração:</b> erro da probabilidade estimada (menor é melhor)</span>
-            <span><b>Queda máxima:</b> maior queda do saldo</span>
-            <span><b>Pontos:</b> nota que combina retorno, acertos, calibração e risco</span>
-            <span><b>Simulado:</b> nenhuma ordem real é enviada</span>
-            <span><b>Amostra curta:</b> menos de 15 operações recentes; ainda não pode ser a melhor</span>
-          </div>
-        </section>
-
-        <section class="a-help real" id="como-usar">
-          <h3 class="a-help-title"><i class="pi pi-flag" aria-hidden="true"></i> Como usar de verdade</h3>
-          <div class="a-real-body">
-            <p><b>1. Espere o selo.</b> Só considere uma estratégia quando ela aparecer como <b>pronta para avaliação real</b>, com amostra e resultado consistentes.</p>
-            <p><b>2. Comece pequeno.</b> Use um valor que você aceita perder. O objetivo é comparar o resultado real com o simulado, não acertar o próximo mercado.</p>
-            <p><b>3. Execute você mesmo.</b> A plataforma não envia ordens. Você compra e vende manualmente na corretora e registra o que aconteceu.</p>
-            <p><b>4. Resultado passado não é garantia.</b> O selo é um filtro de qualidade, não uma promessa de lucro. Mercado, liquidez e taxa mudam o resultado.</p>
-          </div>
-        </section>
-      </div>
-
       <section
         class="a-session"
         [class.active]="!!activeSession()"
@@ -2723,6 +2692,37 @@ const ARENA_STYLES = `
           </section>
         }
       }
+
+      <div class="a-help-grid">
+        <section class="a-help">
+          <h3 class="a-help-title"><i class="pi pi-info-circle" aria-hidden="true"></i> Como funciona</h3>
+          <div class="a-help-body">
+            <p><b>1. Teste simulado.</b> Cada estratégia começa com mil dólares simulados.</p>
+            <p><b>2. Ela decide sozinha.</b> Compra Alta/Baixa quando o preço do mercado está diferente da probabilidade estimada.</p>
+            <p><b>3. O resultado é o que conta.</b> A operação fica até o mercado encerrar; acertos, lucro e queda entram no ranking.</p>
+            <p><b>4. O teste termina sozinho.</b> Ele roda pelo tempo escolhido e para ao encontrar uma boa candidata ou quando o tempo acaba.</p>
+          </div>
+          <div class="a-glossary">
+            <span><b>Acertos:</b> operações encerradas com lucro</span>
+            <span><b>Retorno:</b> lucro sobre o saldo inicial</span>
+            <span><b>Calibração:</b> erro da probabilidade estimada (menor é melhor)</span>
+            <span><b>Queda máxima:</b> maior queda do saldo</span>
+            <span><b>Pontos:</b> nota que combina retorno, acertos, calibração e risco</span>
+            <span><b>Simulado:</b> nenhuma ordem real é enviada</span>
+            <span><b>Amostra curta:</b> menos de 15 operações recentes; ainda não pode ser a melhor</span>
+          </div>
+        </section>
+
+        <section class="a-help real" id="como-usar">
+          <h3 class="a-help-title"><i class="pi pi-flag" aria-hidden="true"></i> Como usar de verdade</h3>
+          <div class="a-real-body">
+            <p><b>1. Espere o selo.</b> Só considere uma estratégia quando ela aparecer como <b>pronta para avaliação real</b>, com amostra e resultado consistentes.</p>
+            <p><b>2. Comece pequeno.</b> Use um valor que você aceita perder. O objetivo é comparar o resultado real com o simulado, não acertar o próximo mercado.</p>
+            <p><b>3. Execute você mesmo.</b> A plataforma não envia ordens. Você compra e vende manualmente na corretora e registra o que aconteceu.</p>
+            <p><b>4. Resultado passado não é garantia.</b> O selo é um filtro de qualidade, não uma promessa de lucro. Mercado, liquidez e taxa mudam o resultado.</p>
+          </div>
+        </section>
+      </div>
 
       <footer class="a-foot">
         <span>

@@ -23,9 +23,14 @@ interface NavItem {
   exact?: boolean;
 }
 
-interface NavGroup {
-  title?: string;
-  items: NavItem[];
+interface NavHub {
+  id: string;
+  label: string;
+  icon: string;
+  /** Hub de link único (sem filhos). */
+  path?: string;
+  exact?: boolean;
+  items?: NavItem[];
 }
 
 @Component({
@@ -115,25 +120,52 @@ interface NavGroup {
     </ng-template>
 
     <ng-template #navBlock>
-      @for (group of navGroups(); track group.title) {
-        @if (group.title) {
-          <div class="nav-group-title">{{ group.title }}</div>
-        }
-        @for (item of group.items; track item.path) {
+      @for (hub of navHubs(); track hub.id) {
+        @if (hub.path) {
           <a
-            [routerLink]="item.path"
+            [routerLink]="hub.path"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            [routerLinkActiveOptions]="{ exact: !!hub.exact }"
             (click)="drawer.set(false)"
           >
-            <i class="pi {{ item.icon }}"></i> {{ item.label }}
-            @if (item.path === '/app/insights' && insights.unread() > 0) {
-              <p-badge [value]="insights.unread()" severity="info" />
-            }
-            @if (item.path === '/app/admin') {
-              <i class="pi pi-lock" style="font-size:11px;opacity:.6"></i>
-            }
+            <i class="pi {{ hub.icon }}"></i> {{ hub.label }}
           </a>
+        } @else {
+          <button
+            type="button"
+            class="nav-hub-head"
+            [class.open]="isOpen(hub.id)"
+            [class.active-child]="isHubActive(hub)"
+            (click)="toggleHub(hub.id)"
+            [attr.aria-expanded]="isOpen(hub.id)"
+          >
+            <i class="pi {{ hub.icon }}"></i>
+            <span class="nav-hub-label">{{ hub.label }}</span>
+            @if (hubBadge(hub) > 0) {
+              <p-badge [value]="hubBadge(hub)" severity="info" />
+            }
+            <i class="pi pi-chevron-down nav-hub-caret"></i>
+          </button>
+          @if (isOpen(hub.id)) {
+            <div class="nav-sub">
+              @for (item of hub.items ?? []; track item.path) {
+                <a
+                  [routerLink]="item.path"
+                  routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: !!item.exact }"
+                  (click)="drawer.set(false)"
+                >
+                  <i class="pi {{ item.icon }}"></i> {{ item.label }}
+                  @if (item.path === '/app/insights' && insights.unread() > 0) {
+                    <p-badge [value]="insights.unread()" severity="info" />
+                  }
+                  @if (item.path === '/app/admin') {
+                    <i class="pi pi-lock" style="font-size:11px;opacity:.6"></i>
+                  }
+                </a>
+              }
+            </div>
+          }
         }
       }
       <p-button
@@ -217,66 +249,125 @@ export class ShellComponent {
   companyCnpj = '';
   selectedWorkspace = '';
 
-  /** Topo: as seis telas do dia a dia. Demais telas agrupadas por tema. */
-  readonly navGroups = signal<NavGroup[]>([
+  /** Menu enxuto: 2 atalhos + 5 hubs expansíveis (27 telas preservadas). */
+  readonly navHubs = signal<NavHub[]>([
+    { id: 'home', label: 'Visão geral', icon: 'pi-home', path: '/app/overview', exact: true },
+    { id: 'chat', label: 'Chat', icon: 'pi-comments', path: '/app/chat', exact: true },
     {
+      id: 'investir',
+      label: 'Investir',
+      icon: 'pi-compass',
       items: [
-        { path: '/app/chat', label: 'Chat / análise', icon: 'pi-comments' },
-        { path: '/app/daily', label: 'Rotina diária', icon: 'pi-sun' },
-        { path: '/app/overview', label: 'Visão geral', icon: 'pi-home' },
         { path: '/app/opportunities', label: 'Radar de oportunidades', icon: 'pi-compass' },
         { path: '/app/insights', label: 'Insights de IA', icon: 'pi-sparkles' },
         { path: '/app/tracking', label: 'Tracking de ações', icon: 'pi-chart-bar' },
-        { path: '/app/portfolio', label: 'Carteira', icon: 'pi-wallet' },
+        { path: '/app/discovery', label: 'Descobertas', icon: 'pi-search' },
+        { path: '/app/analysis', label: 'Análise', icon: 'pi-chart-line' },
         { path: '/app/seer', label: 'Vidente de dicas', icon: 'pi-eye' },
       ],
     },
     {
-      title: 'Mercado & análise',
+      id: 'treinar',
+      label: 'Treinar',
+      icon: 'pi-sliders-h',
       items: [
         { path: '/app/prediction', label: 'Mesa de previsões', icon: 'pi-bolt', exact: true },
         { path: '/app/prediction/agents', label: 'Laboratório de estratégias', icon: 'pi-sliders-h' },
-        { path: '/app/analysis', label: 'Análise', icon: 'pi-chart-line' },
-        { path: '/app/whatif', label: 'Simulador', icon: 'pi-replay' },
-        { path: '/app/fixed-income', label: 'Renda fixa', icon: 'pi-percentage' },
-        { path: '/app/discovery', label: 'Descobertas', icon: 'pi-search' },
         { path: '/app/paper', label: 'Paper trading', icon: 'pi-money-bill' },
-        { path: '/app/alerts', label: 'Alertas', icon: 'pi-bell' },
+        { path: '/app/whatif', label: 'Simulador', icon: 'pi-replay' },
       ],
     },
     {
-      title: 'Dia a dia',
+      id: 'dinheiro',
+      label: 'Dinheiro',
+      icon: 'pi-wallet',
       items: [
+        { path: '/app/portfolio', label: 'Carteira', icon: 'pi-wallet' },
         { path: '/app/finance', label: 'Finanças', icon: 'pi-wallet' },
         { path: '/app/banking', label: 'Extratos', icon: 'pi-receipt' },
-        { path: '/app/notes', label: 'Diário', icon: 'pi-file-edit' },
-        { path: '/app/teach', label: 'Learning', icon: 'pi-book' },
+        { path: '/app/fixed-income', label: 'Renda fixa', icon: 'pi-percentage' },
       ],
     },
     {
-      title: 'Agente de IA',
+      id: 'aprender',
+      label: 'Aprender',
+      icon: 'pi-book',
       items: [
+        { path: '/app/teach', label: 'Trilhas de estudo', icon: 'pi-book' },
+        { path: '/app/daily', label: 'Rotina diária', icon: 'pi-sun' },
+        { path: '/app/notes', label: 'Diário', icon: 'pi-file-edit' },
+        { path: '/app/learning', label: 'Autonomia do agente', icon: 'pi-graduation-cap' },
+      ],
+    },
+    {
+      id: 'sistema',
+      label: 'Ajustes',
+      icon: 'pi-cog',
+      items: [
+        { path: '/app/alerts', label: 'Alertas', icon: 'pi-bell' },
+        { path: '/app/business', label: 'Oportunidades de negócio', icon: 'pi-briefcase' },
         { path: '/app/memories', label: 'Memórias', icon: 'pi-database' },
         { path: '/app/prompts', label: 'Prompts do agente', icon: 'pi-comment' },
         { path: '/app/settings', label: 'Provedores de IA', icon: 'pi-sliders-h' },
-      ],
-    },
-    {
-      title: 'Sistema',
-      items: [
-        { path: '/app/business', label: 'Oportunidades de negócio', icon: 'pi-briefcase' },
-        { path: '/app/learning', label: 'Autonomia', icon: 'pi-graduation-cap' },
         { path: '/app/security', label: 'Segurança', icon: 'pi-shield' },
         { path: '/app/admin', label: 'Admin', icon: 'pi-cog' },
       ],
     },
   ]);
 
+  readonly openHubs = signal<Set<string>>(this.restoreOpenHubs());
+
+  toggleHub(id: string): void {
+    const next = new Set(this.openHubs());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.openHubs.set(next);
+    try {
+      localStorage.setItem('wsi.nav.open', JSON.stringify([...next]));
+    } catch {
+      /* ignora */
+    }
+  }
+
+  isOpen(id: string): boolean {
+    return this.openHubs().has(id);
+  }
+
+  isHubActive(hub: NavHub): boolean {
+    const url = this.router.url.split('?')[0];
+    return (hub.items ?? []).some((item) => url === item.path || url.startsWith(item.path + '/'));
+  }
+
+  hubBadge(hub: NavHub): number {
+    if (hub.id !== 'investir') return 0;
+    return this.insights.unread() ?? 0;
+  }
+
+  private restoreOpenHubs(): Set<string> {
+    try {
+      const raw = localStorage.getItem('wsi.nav.open');
+      if (raw) return new Set(JSON.parse(raw) as string[]);
+    } catch {
+      /* ignora */
+    }
+    return new Set<string>();
+  }
+
   constructor() {
     this.applyTheme();
     this.insights.refreshUnread();
     const current = this.auth.tenantId();
     if (current) this.selectedWorkspace = current;
+    // Abre sozinho o hub da rota atual (ex.: recarregou dentro de Treinar).
+    const url = this.router.url.split('?')[0];
+    const active = this.navHubs().find((hub) =>
+      (hub.items ?? []).some((item) => url === item.path || url.startsWith(item.path + '/')),
+    );
+    if (active && !this.openHubs().has(active.id)) {
+      const next = new Set(this.openHubs());
+      next.add(active.id);
+      this.openHubs.set(next);
+    }
     effect(() => {
       const t = this.auth.tenantId();
       if (t && t !== this.selectedWorkspace) this.selectedWorkspace = t;

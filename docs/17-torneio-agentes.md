@@ -159,7 +159,7 @@ também de hora em hora), com no mínimo 20 liquidações por agente elegível. 
 
 `/app/prediction/agents` (“Laboratório de estratégias” no menu). A tela foi reescrita sem jargão:
 
-- **Duas telhas de ajuda sempre visíveis** no topo: *Como funciona* (teste simulado, decisão,
+- **Duas telhas de ajuda no final da página**: *Como funciona* (teste simulado, decisão,
   resultado, duração) e *Como usar de verdade* (esperar o selo, começar pequeno, execução manual,
   risco). O passo a passo tem âncora (`#como-usar`) para os avisos de prontidão.
 - **Teste automático**: duração (1/3/5/15/30/60/120 min), tempo restante, rodadas/operações/
