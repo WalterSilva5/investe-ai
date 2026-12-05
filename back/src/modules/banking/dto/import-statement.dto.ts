@@ -9,7 +9,7 @@ export class ImportStatementDto {
   @IsString()
   institution?: string;
 
-  @IsIn(['OFX', 'CSV'])
+  @IsIn(['OFX', 'CSV', 'PDF', 'CEI', 'B3'])
   format: string;
 
   @IsString()

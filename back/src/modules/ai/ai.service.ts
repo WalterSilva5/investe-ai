@@ -17,6 +17,7 @@ import {
 } from '../ai-provider/openai-compatible.provider';
 import { PortfoliosService } from '../portfolios/portfolios.service';
 import { FinanceService } from '../finance/finance.service';
+import { ProfileService } from '../profile/profile.service';
 import { MemoriesService } from '../memories/memories.service';
 import { LearningService } from '../learning/learning.service';
 import { AiToolsService, ToolCitation } from './ai-tools.service';
@@ -89,6 +90,7 @@ export class AiService {
     private readonly learning: LearningService,
     private readonly promptRegistry: PromptRegistryService,
     private readonly finance: FinanceService,
+    private readonly investorProfile: ProfileService,
   ) {}
 
   async chat(tenantId: string, userId: string, dto: ChatDto) {
@@ -137,6 +139,12 @@ export class AiService {
         content: `Finanças do usuário — caixa pessoal e da empresa (${new Date().toISOString()}): ${JSON.stringify(
           await this.finance.aiContext(tenantId).catch(() => ({ hasFinance: false })),
         )}. Dicas de aporte devem respeitar o caixa disponível; use get_cash_position para detalhes.`,
+      },
+      {
+        role: 'system',
+        content: `Perfil do investidor — IPS do onboarding (${new Date().toISOString()}): ${JSON.stringify(
+          await this.investorProfile.aiContext(tenantId).catch(() => ({ hasProfile: false })),
+        )}. Respeite o perfil de risco, o horizonte e a reserva alvo; ao sugerir alocação, confronte com a alocação alvo e as bandas do perfil. Se não houver perfil, sugira completar em /app/onboarding (uma linha, no fim).`,
       },
       {
         role: 'system',
@@ -351,6 +359,12 @@ export class AiService {
         content: `Finanças do usuário — caixa pessoal e da empresa (${new Date().toISOString()}): ${JSON.stringify(
           await this.finance.aiContext(tenantId).catch(() => ({ hasFinance: false })),
         )}. Dicas de aporte devem respeitar o caixa disponível; use get_cash_position para detalhes.`,
+      },
+      {
+        role: 'system',
+        content: `Perfil do investidor — IPS do onboarding (${new Date().toISOString()}): ${JSON.stringify(
+          await this.investorProfile.aiContext(tenantId).catch(() => ({ hasProfile: false })),
+        )}. Respeite o perfil de risco, o horizonte e a reserva alvo; ao sugerir alocação, confronte com a alocação alvo e as bandas do perfil. Se não houver perfil, sugira completar em /app/onboarding (uma linha, no fim).`,
       },
       {
         role: 'system',

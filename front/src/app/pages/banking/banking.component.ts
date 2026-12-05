@@ -30,6 +30,45 @@ interface Reconciliation {
   unmatched: BankTransaction[];
 }
 
+interface SuggestionCandidate {
+  transactionId: string;
+  symbol: string;
+  assetName: string;
+  type: string;
+  quantity: number;
+  price: number;
+  date: string;
+  score: number;
+  reasons: string[];
+}
+
+interface Suggestion {
+  bankTransaction: BankTransaction;
+  status: 'suggested' | 'unmatched';
+  candidates: SuggestionCandidate[];
+}
+
+interface DivergenceReport {
+  period: { since: string; days: number };
+  bankUnmatched: BankTransaction[];
+  portfolioOrphans: Array<{
+    id: string;
+    date: string;
+    symbol: string;
+    type: string;
+    quantity: number;
+    price: number;
+    cashValue: number;
+  }>;
+  totals: {
+    bankUnmatchedCount: number;
+    bankUnmatchedNet: number;
+    portfolioOrphansCount: number;
+    portfolioOrphansNet: number;
+    diff: number;
+  };
+}
+
 interface MonthBucket {
   month: string;
   income: number;
@@ -102,12 +141,18 @@ interface Summary {
         <div>
           <h2>Conciliação com a carteira</h2>
           <p class="muted small">
-            Casa lançamentos do extrato com transações da carteira por valor e data (±3 dias).
+            Casa lançamentos do extrato com transações da carteira por valor, data e descrição.
+            O automático só vincula escore alto; o resto vira sugestão para você confirmar.
           </p>
         </div>
-        <button class="btn" [disabled]="reconciling()" (click)="runReconcile()">
-          {{ reconciling() ? 'Conciliando…' : 'Conciliar com a carteira' }}
-        </button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn secondary" [disabled]="loadingSug()" (click)="loadSuggestions()">
+            {{ loadingSug() ? 'Atualizando…' : 'Ver sugestões' }}
+          </button>
+          <button class="btn" [disabled]="reconciling()" (click)="runReconcile()">
+            {{ reconciling() ? 'Conciliando…' : 'Conciliar com a carteira' }}
+          </button>
+        </div>
       </div>
 
       @if (reconciliation()) {
@@ -116,22 +161,88 @@ interface Summary {
             <div class="name">{{ reconciliation()!.matched.length }} conciliada(s)</div>
             <div class="meta">{{ reconciliation()!.unmatched.length }} pendente(s)</div>
           </div>
+          <button class="btn secondary" (click)="loadDivergences()">
+            {{ divergences() ? 'Atualizar divergências' : 'Ver divergências' }}
+          </button>
         </div>
       }
 
-      @if (reconciliation()?.unmatched?.length) {
-        <div class="list" style="margin-top:8px">
-          @for (transaction of reconciliation()!.unmatched.slice(0, 10); track transaction.id) {
-            <div class="row">
-              <div>
-                <div class="name">{{ transaction.description }}</div>
-                <div class="meta">{{ transaction.date | date: 'dd/MM/yyyy' }}</div>
+      @if (suggestions().length) {
+        <h3 style="font-size:14px;margin:14px 0 8px">Sugestões para confirmar</h3>
+        <div class="list">
+          @for (sug of suggestions(); track sug.bankTransaction.id) {
+            <div class="row" style="align-items:flex-start">
+              <div style="flex:1">
+                <div class="name">
+                  {{ sug.bankTransaction.description }}
+                  <span class="badge {{ sug.status === 'suggested' ? 'ok' : 'off' }}">{{ sug.status === 'suggested' ? 'sugerido' : 'sem match' }}</span>
+                </div>
+                <div class="meta">
+                  {{ sug.bankTransaction.date | date: 'dd/MM/yyyy' }} ·
+                  {{ sug.bankTransaction.amount >= 0 ? '+' : '' }}R$ {{ fmt(sug.bankTransaction.amount) }}
+                </div>
+                @if (sug.candidates.length) {
+                  <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">
+                    @for (cand of sug.candidates; track cand.transactionId) {
+                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <span class="muted small">
+                          {{ cand.symbol }} · {{ cand.type }} · {{ cand.quantity }} × R$ {{ fmt(cand.price) }} ·
+                          {{ cand.date | date: 'dd/MM/yyyy' }} · escore {{ cand.score.toFixed(2) }}
+                          ({{ cand.reasons.join(', ') }})
+                        </span>
+                        <button class="btn secondary" style="padding:6px 10px;min-height:36px" (click)="confirmMatch(sug.bankTransaction.id, cand.transactionId)">
+                          Confirmar
+                        </button>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="muted small">Nenhum candidato na carteira para este lançamento.</div>
+                }
               </div>
-              <span class="hint {{ transaction.amount >= 0 ? 'up' : 'down' }}">
-                {{ transaction.amount >= 0 ? '+' : '' }}R$ {{ fmt(transaction.amount) }}
-              </span>
             </div>
           }
+        </div>
+      }
+
+      @if (divergences(); as div) {
+        <h3 style="font-size:14px;margin:14px 0 8px">
+          Divergências ({{ div.period.days }} dias) — extrato {{ div.totals.bankUnmatchedCount }} ×
+          carteira {{ div.totals.portfolioOrphansCount }} · diferença R$ {{ fmt(div.totals.diff) }}
+        </h3>
+        <div class="grid-2">
+          <div class="list">
+            @for (b of div.bankUnmatched.slice(0, 8); track b.id) {
+              <div class="row">
+                <div>
+                  <div class="name">{{ b.description }}</div>
+                  <div class="meta">{{ b.date | date: 'dd/MM/yyyy' }}</div>
+                </div>
+                <span class="hint {{ b.amount >= 0 ? 'up' : 'down' }}">
+                  {{ b.amount >= 0 ? '+' : '' }}R$ {{ fmt(b.amount) }}
+                </span>
+              </div>
+            }
+            @empty {
+              <div class="muted small">Extrato sem pendências no período.</div>
+            }
+          </div>
+          <div class="list">
+            @for (o of div.portfolioOrphans.slice(0, 8); track o.id) {
+              <div class="row">
+                <div>
+                  <div class="name">{{ o.symbol }} — {{ o.type }}</div>
+                  <div class="meta">{{ o.date | date: 'dd/MM/yyyy' }} · {{ o.quantity }} × R$ {{ fmt(o.price) }}</div>
+                </div>
+                <span class="hint {{ o.cashValue >= 0 ? 'up' : 'down' }}">
+                  {{ o.cashValue >= 0 ? '+' : '' }}R$ {{ fmt(o.cashValue) }}
+                </span>
+              </div>
+            }
+            @empty {
+              <div class="muted small">Carteira sem órfãos no período.</div>
+            }
+          </div>
         </div>
       }
     </section>
@@ -150,18 +261,24 @@ interface Summary {
       </div>
 
       <div class="field">
-        <label>Enviar arquivo (OFX, CSV ou PDF)</label>
+        <label>Enviar arquivo (OFX, CSV, PDF ou extrato CEI/B3 em CSV)</label>
         <input class="input" type="file" accept=".ofx,.csv,.pdf" (change)="onFileSelected($event)" />
+        <p class="muted small" style="margin:6px 0 0">
+          Corretoras (passo seguro): exporte o arquivo no site da corretora/CEI e envie aqui.
+          Não pedimos nem guardamos senha de corretora — só o arquivo.
+        </p>
         <button class="btn" style="margin-top:8px" [disabled]="uploading() || !file || !name.trim()" (click)="uploadFile()">
           {{ uploading() ? 'Enviando…' : 'Enviar arquivo' }}
         </button>
       </div>
 
       <div class="field" style="margin-top:16px">
-        <label>…ou cole o conteúdo (OFX/CSV)</label>
+        <label>…ou cole o conteúdo (OFX/CSV/CEI/B3)</label>
         <select class="input" [(ngModel)]="format" style="margin-bottom:8px">
           <option value="OFX">OFX (.ofx)</option>
           <option value="CSV">CSV</option>
+          <option value="CEI">CEI (CSV da corretora)</option>
+          <option value="B3">B3 (movimentação em CSV)</option>
         </select>
         <textarea class="input" rows="5" [(ngModel)]="content" placeholder="Cole o conteúdo do arquivo…"></textarea>
         <button class="btn" style="margin-top:8px" [disabled]="importing() || !name.trim() || !content.trim()" (click)="importStatement()">
@@ -238,11 +355,14 @@ export class BankingComponent {
   readonly summary = signal<Summary | null>(null);
   readonly categories = signal<string[]>([]);
   readonly reconciliation = signal<Reconciliation | null>(null);
+  readonly suggestions = signal<Suggestion[]>([]);
+  readonly divergences = signal<DivergenceReport | null>(null);
   readonly selected = signal<BankStatement | null>(null);
   readonly transactions = signal<BankTransaction[]>([]);
   readonly importing = signal(false);
   readonly uploading = signal(false);
   readonly reconciling = signal(false);
+  readonly loadingSug = signal(false);
   readonly error = signal<string | null>(null);
   readonly okMsg = signal<string | null>(null);
 
@@ -258,11 +378,46 @@ export class BankingComponent {
       next: (items) => this.categories.set(items),
     });
     this.loadReconciliation();
+    this.loadSuggestions();
   }
 
   loadReconciliation() {
     this.api.get<Reconciliation>('/banking/reconciliation').subscribe({
       next: (result) => this.reconciliation.set(result),
+    });
+  }
+
+  loadSuggestions() {
+    this.loadingSug.set(true);
+    this.api.get<Suggestion[]>('/banking/reconciliation/suggestions').subscribe({
+      next: (items) => {
+        this.loadingSug.set(false);
+        this.suggestions.set(items);
+      },
+      error: (err) => {
+        this.loadingSug.set(false);
+        this.error.set(err?.error?.message || 'Falha ao carregar sugestões.');
+      },
+    });
+  }
+
+  confirmMatch(bankTransactionId: string, portfolioTransactionId: string) {
+    this.api
+      .post('/banking/reconciliation/confirm', { bankTransactionId, portfolioTransactionId })
+      .subscribe({
+        next: () => {
+          this.okMsg.set('Vínculo confirmado.');
+          this.loadSuggestions();
+          this.loadReconciliation();
+        },
+        error: (err) => this.error.set(err?.error?.message || 'Falha ao confirmar.'),
+      });
+  }
+
+  loadDivergences() {
+    this.api.get<DivergenceReport>('/banking/divergences').subscribe({
+      next: (report) => this.divergences.set(report),
+      error: (err) => this.error.set(err?.error?.message || 'Falha ao carregar divergências.'),
     });
   }
 
@@ -276,6 +431,7 @@ export class BankingComponent {
         this.okMsg.set(`Conciliação: ${res.matched} casada(s), ${res.unmatched} pendente(s).`);
         this.load();
         this.loadReconciliation();
+        this.loadSuggestions();
       },
       error: (err) => {
         this.reconciling.set(false);
@@ -316,6 +472,7 @@ export class BankingComponent {
     const formData = new FormData();
     formData.append('file', this.file);
     formData.append('name', this.name.trim());
+    formData.append('format', this.format);
     if (this.institution.trim()) formData.append('institution', this.institution.trim());
 
     this.api.postFormData<{ imported: number }>('/banking/statements/upload', formData).subscribe({

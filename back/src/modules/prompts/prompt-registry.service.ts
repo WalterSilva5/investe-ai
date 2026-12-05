@@ -40,8 +40,7 @@ export class PromptRegistryService implements OnModuleInit {
   }
 
   /** Prompt ativo do perfil; cai para o código se não houver registro. */
-  async activeFor(profileId: string): Promise<{ prompt: string; version: number }> {
-    const row = await this.prisma.agentPrompt.findFirst({
+  async activeFor(profileId: string): Promise<{ prompt: string; version: number }> {    const row = await this.prisma.agentPrompt.findFirst({
       where: { profileId, status: 'active' },
       orderBy: { version: 'desc' },
     });
@@ -131,4 +130,68 @@ export class PromptRegistryService implements OnModuleInit {
     });
     return row?.evalScore ?? null;
   }
+
+  /**
+   * Perfis para a tela `/app/prompts`: os do código + os criados pelo
+   * laboratório (`lab-*`), que só existem como linhas de `AgentPrompt`.
+   */
+  async profiles(): Promise<Array<{ id: string; name: string; icon: string; origin?: string }>> {
+    const staticProfiles = AGENT_PROFILES.map((profile) => ({ id: profile.id, name: profile.name, icon: profile.icon }));
+    const known = new Set(staticProfiles.map((profile) => profile.id));
+    const dynamicIds = await this.prisma.agentPrompt.findMany({
+      select: { profileId: true },
+      distinct: ['profileId'],
+    });
+    const dynamic = dynamicIds
+      .map((row) => row.profileId)
+      .filter((id) => !known.has(id))
+      .sort()
+      .map((id) => ({ id, name: id.startsWith('lab-') ? `Lab ${id.slice(4)}` : id, icon: '🧪', origin: 'lab' }));
+    return [...staticProfiles, ...dynamic];
+  }
+
+  /**
+   * Exportação do laboratório: cria o perfil (primeira vez) ou atualiza o
+   * candidato vigente — nunca ativa sozinho (ativação continua humana, com
+   * avaliação, na tela de prompts).
+   */
+  async upsertLabExport(profileId: string, systemPrompt: string, notes?: string) {
+    const id = sanitizeProfileId(profileId);
+    const text = String(systemPrompt || '').trim();
+    if (text.length < 40) {
+      throw new NotFoundException('Prompt muito curto — escreva a instrução completa do perfil.');
+    }
+    const latest = await this.prisma.agentPrompt.findFirst({
+      where: { profileId: id },
+      orderBy: { version: 'desc' },
+    });
+    if (latest && latest.status === 'candidate') {
+      return this.prisma.agentPrompt.update({
+        where: { id: latest.id },
+        data: { systemPrompt: text, notes: notes?.slice(0, 400) },
+      });
+    }
+    const version = (latest?.version ?? 0) + 1;
+    return this.prisma.agentPrompt.create({
+      data: {
+        profileId: id,
+        version,
+        status: 'candidate',
+        systemPrompt: text,
+        notes: notes?.slice(0, 400),
+      },
+    });
+  }
+}
+
+/** Normaliza o id do perfil exportado (`lab-...`, minúsculas, sem espaços). */
+function sanitizeProfileId(value: string): string {
+  const slug = String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return slug || 'lab-estrategia';
 }

@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -79,6 +79,15 @@ interface NavHub {
       </aside>
 
       <main class="content">
+        @if (showVerifyBanner()) {
+          <div class="alert error" style="margin-bottom:12px">
+            Seu e-mail ainda não foi confirmado. O app continua funcionando, mas confirme para
+            garantir o acesso.
+            <button type="button" class="link" (click)="resendVerification()" style="margin-left:8px">
+              {{ resent() ? 'Link reenviado!' : 'Reenviar link' }}
+            </button>
+          </div>
+        }
         <router-outlet />
       </main>
     </div>
@@ -241,6 +250,10 @@ export class ShellComponent {
   readonly drawer = signal(false);
   readonly dialog = signal(false);
   readonly creating = signal(false);
+  readonly resent = signal(false);
+  readonly showVerifyBanner = computed(
+    () => !this.auth.openMode() && !!this.auth.user() && this.auth.user()?.emailVerified === false,
+  );
   readonly companyError = signal<string | null>(null);
   readonly dark = signal(localStorage.getItem('wsi.theme') !== 'light');
 
@@ -284,6 +297,7 @@ export class ShellComponent {
       items: [
         { path: '/app/portfolio', label: 'Carteira', icon: 'pi-wallet' },
         { path: '/app/finance', label: 'Finanças', icon: 'pi-wallet' },
+        { path: '/app/profile', label: 'Meu perfil', icon: 'pi-user' },
         { path: '/app/banking', label: 'Extratos', icon: 'pi-receipt' },
         { path: '/app/fixed-income', label: 'Renda fixa', icon: 'pi-percentage' },
       ],
@@ -435,5 +449,20 @@ export class ShellComponent {
   logout() {
     this.auth.logout();
     this.router.navigate(['/login']);
+  }
+
+  resendVerification() {
+    this.auth.resendVerification().subscribe({
+      next: () => {
+        this.resent.set(true);
+        this.toast.add({ severity: 'success', summary: 'Link de confirmação reenviado' });
+      },
+      error: (err) =>
+        this.toast.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err?.error?.message || 'Falha ao reenviar.',
+        }),
+    });
   }
 }

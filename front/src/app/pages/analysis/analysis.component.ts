@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -51,9 +52,12 @@ interface RebalanceItem {
   currentPct: number;
   driftPct: number;
   move: number;
+  band?: number | null;
+  needsRebalance?: boolean | null;
 }
 interface Rebalance {
   total: number;
+  usedProfile?: boolean;
   items: RebalanceItem[];
 }
 interface Macro {
@@ -69,6 +73,7 @@ interface Summary {
   selector: 'app-analysis',
   imports: [
     FormsModule,
+    RouterLink,
     CardModule,
     ButtonModule,
     TableModule,
@@ -252,6 +257,13 @@ interface Summary {
     <section class="section">
       <h2>Rebalanceamento</h2>
       <p-card>
+        <div class="muted small" style="margin-bottom:8px">
+          @if (rebalance()?.usedProfile) {
+            <p-tag value="usando alocação alvo do seu perfil" severity="info" />
+          } @else {
+            Edite as metas ou <a routerLink="/app/profile">cadastre seu perfil</a> para usar a alocação alvo salva.
+          }
+        </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           @for (type of targetTypes(); track type) {
             <div class="field" style="min-width:110px">
@@ -259,8 +271,9 @@ interface Summary {
               <input class="input" type="number" [(ngModel)]="target[type]" />
             </div>
           }
-          <div style="align-self:flex-end;padding-bottom:2px">
+          <div style="align-self:flex-end;padding-bottom:2px;display:flex;gap:8px">
             <p-button label="Comparar" (onClick)="runRebalance()" />
+            <p-button label="Usar meu perfil" severity="secondary" [outlined]="true" (onClick)="loadProfileTarget()" />
           </div>
         </div>
 
@@ -272,6 +285,7 @@ interface Summary {
                 <th>Meta</th>
                 <th>Atual</th>
                 <th>Desvio</th>
+                <th>Banda</th>
                 <th>Mover</th>
               </tr>
             </ng-template>
@@ -283,8 +297,14 @@ interface Summary {
                 <td>
                   <p-tag
                     [value]="item.driftPct + '%'"
-                    [severity]="Math.abs(item.driftPct) > 5 ? 'warn' : 'success'"
+                    [severity]="bandExceeded(item) ? 'warn' : 'success'"
                   />
+                </td>
+                <td>
+                  @if (item.band != null) {
+                    ±{{ item.band }} p.p.
+                    @if (item.needsRebalance) { <p-tag value="rebalancear" severity="warn" /> }
+                  } @else { — }
                 </td>
                 <td>{{ money(item.move) }}</td>
               </tr>
@@ -366,7 +386,18 @@ export class AnalysisComponent {
     this.loadSummary();
     this.runRunway();
     this.runProject();
-    this.runRebalance();
+    // Se o perfil tem alocação alvo, ela vira a meta inicial do rebalanceamento.
+    this.api.get<{ targetAllocation: Record<string, number> }>('/onboarding').subscribe({
+      next: (p) => {
+        const alloc = p?.targetAllocation || {};
+        for (const t of Object.keys(this.target)) {
+          if (alloc[t] != null) this.target[t] = alloc[t];
+        }
+        this.targetTypes.set(Object.keys(this.target));
+        this.runRebalance();
+      },
+      error: () => this.runRebalance(),
+    });
   }
 
   loadSummary() {
@@ -402,6 +433,28 @@ export class AnalysisComponent {
     this.api
       .post<Rebalance>('/analysis/rebalance', { target: this.target })
       .subscribe({ next: (r) => this.rebalance.set(r) });
+  }
+
+  /** Prefill das metas com a alocação alvo do perfil (onboarding). */
+  loadProfileTarget() {
+    this.api
+      .get<{ targetAllocation: Record<string, number> }>('/onboarding')
+      .subscribe({
+        next: (p) => {
+          const alloc = p?.targetAllocation || {};
+          if (!Object.keys(alloc).length) return;
+          for (const t of Object.keys(this.target)) {
+            if (alloc[t] != null) this.target[t] = alloc[t];
+          }
+          this.targetTypes.set(Object.keys(this.target));
+          this.runRebalance();
+        },
+      });
+  }
+
+  bandExceeded(item: RebalanceItem): boolean {
+    if (item.needsRebalance != null) return item.needsRebalance;
+    return Math.abs(item.driftPct) > 5;
   }
 
   runContribution() {

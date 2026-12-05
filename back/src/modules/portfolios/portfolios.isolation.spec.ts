@@ -9,8 +9,9 @@ import { PortfoliosService } from './portfolios.service';
  */
 describe('Isolamento multi-tenant (carteira/transações)', () => {
   const prisma = new PrismaService();
-  const portfolios = new PortfoliosService(prisma);
-  const transactions = new TransactionsService(prisma);
+  const currency = { rateToBrl: async () => ({ rate: 1, source: 'test' }), toBrl: async (v: number) => ({ value: v, rate: 1, source: 'test' }) } as never;
+  const portfolios = new PortfoliosService(prisma, currency);
+  const transactions = new TransactionsService(prisma, currency);
 
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   let tenantA: { id: string } = { id: '' };

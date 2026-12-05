@@ -55,6 +55,7 @@ model Tenant {
   updatedAt DateTime   @updatedAt
 
   memberships       Membership[]
+  invites           Invite[]
   portfolios        Portfolio[]
   credentials       ProviderCredential[]
   conversations     Conversation[]
@@ -89,6 +90,8 @@ model User {
   name             String?
   googleId         String?   @unique
   emailVerifiedAt  DateTime?
+  termsAcceptedVersion String?
+  termsAcceptedAt      DateTime?
   twoFactorSecret  String?
   twoFactorEnabled Boolean   @default(false)
   status           String    @default("active")
@@ -114,6 +117,24 @@ model Membership {
 
   @@unique([userId, tenantId])
   @@index([tenantId])
+}
+
+model Invite {
+  id          String    @id @default(cuid())
+  tenantId    String
+  email       String
+  role        Role      @default(MEMBER)
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  invitedById String?
+  createdAt   DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, email])
+  @@index([tenantId, createdAt])
 }
 
 model RefreshToken {
@@ -240,6 +261,7 @@ model Account {
   name        String
   institution String?
   type        String   @default("BROKER")
+  currency    String   @default("BRL")
   createdAt   DateTime @default(now())
 
   portfolio    Portfolio     @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
@@ -274,6 +296,7 @@ model Transaction {
   quantity    Decimal
   price       Decimal
   fees        Decimal         @default(0)
+  currency    String          @default("BRL")
   date        DateTime
   notes       String?
   createdAt   DateTime        @default(now())
@@ -354,14 +377,21 @@ model FixedIncomeRate {
 }
 
 model InvestmentPolicy {
-  id               String   @id @default(cuid())
-  tenantId         String   @unique
+  id               String    @id @default(cuid())
+  tenantId         String    @unique
   riskProfile      String?
   horizon          String?
   targetAllocation Json?
   bands            Json?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  rebalanceBand    Decimal?
+  goalName         String?
+  goalAmount       Decimal?
+  goalDate         DateTime?
+  reserveTarget    Decimal?
+  onboarded        Boolean   @default(false)
+  onboardedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
@@ -533,6 +563,25 @@ model Memory {
 
   @@index([tenantId, kind])
   @@index([tenantId, createdAt])
+}
+
+/// Vetores de embedding para busca semântica (RAG) em documentos, memórias e
+/// aulas. SQLite sem pgvector: o vetor é JSON e o cosseno é calculado em código.
+/// `source` = 'document' | 'memory' | 'lesson'; `refId` é o id da origem
+/// (documento/memória) ou o id da aula (conteúdo estático versionado por `dim`).
+model Embedding {
+  id        String   @id @default(cuid())
+  tenantId  String
+  source    String
+  refId     String
+  text      String
+  vector    String
+  dim       Int      @default(256)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, source, refId])
+  @@index([tenantId, source])
 }
 
 model Insight {

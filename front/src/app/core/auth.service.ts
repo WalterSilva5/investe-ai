@@ -6,6 +6,8 @@ export interface AuthUser {
   id: string;
   email: string;
   name?: string;
+  emailVerified?: boolean;
+  termsAcceptedVersion?: string | null;
 }
 
 export interface Membership {
@@ -14,6 +16,9 @@ export interface Membership {
   role: string;
   tenant: { id: string; name: string; slug: string; plan: string; kind?: string; cnpj?: string | null };
 }
+
+/** Versão vigente dos Termos de Uso + Política de Privacidade (espelha o back). */
+export const TERMS_VERSION = '1.0';
 
 interface AuthResponse {
   accessToken: string;
@@ -78,8 +83,29 @@ export class AuthService {
 
   register(email: string, password: string, name?: string) {
     return this.api
-      .post<AuthResponse>('/auth/register', { email, password, name })
+      .post<AuthResponse>('/auth/register', {
+        email,
+        password,
+        name,
+        acceptTerms: true,
+        termsVersion: TERMS_VERSION,
+      })
       .pipe(tap((res) => this.applySession(res)));
+  }
+
+  verifyEmail(token: string) {
+    return this.api.post<{ ok: boolean }>('/auth/verify-email', { token });
+  }
+
+  resendVerification() {
+    return this.api.post<{ ok: boolean; alreadyVerified?: boolean }>(
+      '/auth/resend-verification',
+      {},
+    );
+  }
+
+  acceptInvite(token: string) {
+    return this.api.post<{ tenantId: string; role: string }>('/invites/accept', { token });
   }
 
   logout() {
@@ -120,7 +146,13 @@ export class AuthService {
   private refreshSession() {
     this.api.get<AuthUser & { memberships: Membership[] }>('/auth/me').subscribe({
       next: (me) => {
-        this.user.set({ id: me.id, email: me.email, name: me.name });
+        this.user.set({
+          id: me.id,
+          email: me.email,
+          name: me.name,
+          emailVerified: me.emailVerified,
+          termsAcceptedVersion: me.termsAcceptedVersion,
+        });
         this.memberships.set(me.memberships ?? []);
         const tenant = localStorage.getItem('wsi.tenantId');
         if (!tenant && me.memberships?.length) {

@@ -7,6 +7,7 @@ import { AnalysisModule } from '../analysis/analysis.module';
 import { InsightsModule } from '../insights/insights.module';
 import { MarketModule } from '../market/market.module';
 import { FinanceModule } from '../finance/finance.module';
+import { ProfileModule } from '../profile/profile.module';
 import { PortfoliosModule } from '../portfolios/portfolios.module';
 import { AiController } from './ai.controller';
 import { AiService } from './ai.service';
@@ -21,7 +22,7 @@ import { PromptTuneService } from './prompt-tune.service';
 import { OpportunitiesModule } from '../opportunities/opportunities.module';
 
 @Module({
-  imports: [AiProviderModule, PortfoliosModule, FinanceModule, FixedIncomeModule, DocumentsModule, MemoriesModule, AnalysisModule, InsightsModule, MarketModule, DiscoveryModule, LearningModule, PromptsModule, OpportunitiesModule],
+  imports: [AiProviderModule, PortfoliosModule, FinanceModule, ProfileModule, FixedIncomeModule, DocumentsModule, MemoriesModule, AnalysisModule, InsightsModule, MarketModule, DiscoveryModule, LearningModule, PromptsModule, OpportunitiesModule],
   controllers: [AiController, PromptAdminController],
   providers: [AiService, AiToolsService, AiUsageService, PromptEvalService, PromptTuneService],
   exports: [AiService, PromptTuneService],

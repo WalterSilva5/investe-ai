@@ -26,6 +26,7 @@ import { AiModule } from './modules/ai/ai.module';
 import { InsightsModule } from './modules/insights/insights.module';
 import { BankingModule } from './modules/banking/banking.module';
 import { FinanceModule } from './modules/finance/finance.module';
+import { InvitesModule } from './modules/invites/invites.module';
 import { DailyModule } from './modules/daily/daily.module';
 import { OpportunitiesModule } from './modules/opportunities/opportunities.module';
 import { LearningModule } from './modules/learning/learning.module';
@@ -36,6 +37,11 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { BusinessModule } from './modules/business/business.module';
 import { PaperModule } from './modules/paper/paper.module';
 import { PredictionModule } from './modules/prediction/prediction.module';
+import { ProfileModule } from './modules/profile/profile.module';
+import { CurrencyModule } from './modules/currency/currency.module';
+import { RagModule } from './modules/rag/rag.module';
+import { BackupModule } from './modules/backup/backup.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 @Module({
   imports: [
@@ -65,6 +71,7 @@ import { PredictionModule } from './modules/prediction/prediction.module';
     InsightsModule,
     BankingModule,
     FinanceModule,
+    InvitesModule,
     DailyModule,
     OpportunitiesModule,
     BusinessModule,
@@ -73,8 +80,13 @@ import { PredictionModule } from './modules/prediction/prediction.module';
     PromptsModule,
     PaperModule,
     PredictionModule,
+    ProfileModule,
+    CurrencyModule,
     TeachModule,
     NotificationsModule,
+    BackupModule,
+    AuditModule,
+    RagModule,
   ],
   providers: [
     {

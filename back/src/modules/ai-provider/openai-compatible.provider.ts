@@ -156,8 +156,14 @@ export class OpenAICompatibleProvider {
     }
   }
 
-  async listModels(): Promise<string[]> {
+  /** Embeddings (para o RAG) no endpoint OpenAI-compatible `/embeddings`. */
+  async embed(texts: string[], model: string): Promise<number[][]> {
     const client = await this.getClient();
+    const response = await client.embeddings.create({ model, input: texts as never });
+    return (response.data || []).map((item) => item.embedding as number[]);
+  }
+
+  async listModels(): Promise<string[]> {    const client = await this.getClient();
     const list = await client.models.list();
     return list.data.map((m) => m.id).sort();
   }

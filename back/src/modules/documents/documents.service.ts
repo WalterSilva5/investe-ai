@@ -2,11 +2,13 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
   StreamableFile,
 } from '@nestjs/common';
 import { createReadStream, promises as fs } from 'fs';
 import { basename, extname, join } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RagService } from '../rag/rag.service';
 import { CreateDocumentDto } from './dto/create-document.dto';
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -31,7 +33,10 @@ const EXT_BY_MIME: Record<string, string> = {
 
 @Injectable()
 export class DocumentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly rag?: RagService,
+  ) {}
 
   list(tenantId: string) {
     return this.prisma.document.findMany({
@@ -47,8 +52,8 @@ export class DocumentsService {
     });
   }
 
-  create(tenantId: string, dto: CreateDocumentDto) {
-    return this.prisma.document.create({
+  async create(tenantId: string, dto: CreateDocumentDto) {
+    const created = await this.prisma.document.create({
       data: {
         tenantId,
         title: dto.title,
@@ -56,6 +61,9 @@ export class DocumentsService {
         tags: dto.tags,
       },
     });
+    // Indexação RAG best-effort (nunca quebra a criação).
+    void this.rag?.indexDocument(tenantId, created.id, created.title, created.body, created.tags);
+    return created;
   }
 
   async get(tenantId: string, id: string) {
@@ -78,6 +86,7 @@ export class DocumentsService {
       where: { documentId: document.id },
     });
     await this.prisma.document.delete({ where: { id: document.id } });
+    void this.rag?.removeFor(tenantId, 'document', document.id);
     await Promise.all(attachments.map((a) => fs.unlink(a.storagePath).catch(() => undefined)));
     return { ok: true };
   }

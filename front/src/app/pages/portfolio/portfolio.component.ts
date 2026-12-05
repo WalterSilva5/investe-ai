@@ -29,6 +29,9 @@ interface AllocationItem {
 
 interface Summary {
   portfolio: { id: string; name: string; currency: string };
+  displayCurrency: string;
+  hasForeignCurrency: boolean;
+  foreignSymbols: string[];
   totalInvested: number;
   totalValue: number;
   pnl: number;
@@ -41,10 +44,13 @@ interface Position {
   symbol: string;
   name: string;
   type: string;
+  currency: string;
   quantity: number;
   averagePrice: number;
   currentPrice: number;
   invested: number;
+  originalValue: number;
+  fxRate: number;
   currentValue: number;
   pnl: number;
   pnlPct: number;
@@ -56,6 +62,7 @@ interface Asset {
   symbol: string;
   name: string;
   type: string;
+  currency: string;
 }
 
 interface Transaction {
@@ -131,11 +138,13 @@ interface LevelsResponse {
           <input class="input" style="max-width:180px" [(ngModel)]="newPortfolioName" placeholder="nova carteira" />
           <p-button label="Criar" severity="secondary" [outlined]="true" (onClick)="createPortfolio()" />
           <p-button label="Importar CSV" severity="secondary" [outlined]="true" (onClick)="csvInput.click()" />
+          <p-button label="Importar CEI/B3" severity="secondary" [outlined]="true" (onClick)="ceiInput.click()" />
           <p-button label="Modelo CSV" severity="secondary" [outlined]="true" (onClick)="downloadTemplate()" />
           <p-button label="Exportar CSV" severity="secondary" [outlined]="true" (onClick)="downloadReport()" />
           <p-button label="Exportar PDF" severity="secondary" [outlined]="true" (onClick)="downloadPdf()" />
           <p-button label="Atualizar cotações" (onClick)="refreshQuotes()" />
           <input #csvInput type="file" accept=".csv,text/csv" style="display:none" (change)="onFileSelected($event)" />
+          <input #ceiInput type="file" accept=".csv,.txt,text/csv" style="display:none" (change)="onBrokerageFileSelected($event)" />
         </div>
       </ng-template>
     </p-toolbar>
@@ -154,7 +163,12 @@ interface LevelsResponse {
       <div class="cards" style="margin-top:16px">
         <p-card header="Patrimônio">
           <div class="stat-value">{{ money(s.totalValue) }}</div>
-          <div class="stat-hint">valor atual das posições</div>
+          <div class="stat-hint">
+            valor atual das posições · totais em BRL
+            @if (s.hasForeignCurrency) {
+              <p-tag value="inclui conversão" severity="info" />
+            }
+          </div>
         </p-card>
         <p-card header="Investido">
           <div class="stat-value">{{ money(s.totalInvested) }}</div>
@@ -229,6 +243,15 @@ interface LevelsResponse {
               <label>Preço</label>
               <input class="input" type="number" [(ngModel)]="tx.price" />
             </div>
+            <div class="field">
+              <label>Moeda</label>
+              <p-select
+                [options]="currencyOptions"
+                [(ngModel)]="tx.currency"
+                appendTo="body"
+                styleClass="w-full"
+              />
+            </div>
           </div>
           <p-button label="Registrar" styleClass="mt-2" (onClick)="addTransaction()" />
 
@@ -252,6 +275,15 @@ interface LevelsResponse {
           <div class="field">
             <label>Nome</label>
             <input class="input" [(ngModel)]="assetForm.name" placeholder="Petrobras PN" />
+          </div>
+          <div class="field">
+            <label>Moeda do ativo</label>
+            <p-select
+              [options]="currencyOptions"
+              [(ngModel)]="assetForm.currency"
+              appendTo="body"
+              styleClass="w-full"
+            />
           </div>
           <p-button label="Criar ativo" severity="secondary" [outlined]="true" (onClick)="createAsset()" />
         </p-card>
@@ -343,9 +375,11 @@ interface LevelsResponse {
             <tr>
               <th>Ativo</th>
               <th>Qtd</th>
+              <th>Moeda</th>
               <th>Preço médio</th>
-              <th>Investido</th>
-              <th>Atual</th>
+              <th>Investido (BRL)</th>
+              <th>Atual (orig.)</th>
+              <th>Atual (BRL)</th>
               <th>Resultado</th>
             </tr>
           </ng-template>
@@ -353,8 +387,10 @@ interface LevelsResponse {
             <tr>
               <td><strong>{{ p.symbol }}</strong> <span class="muted small">{{ p.name }}</span></td>
               <td>{{ p.quantity }}</td>
-              <td>{{ money(p.averagePrice) }}</td>
+              <td><p-tag [value]="p.currency || 'BRL'" severity="secondary" /></td>
+              <td>{{ moneyOrig(p.averagePrice, p.currency) }}</td>
               <td>{{ money(p.invested) }}</td>
+              <td>{{ moneyOrig(p.originalValue ?? p.currentValue, p.currency) }}</td>
               <td>
                 {{ money(p.currentValue) }}
                 @if (!p.hasMarketPrice) { <p-tag value="sem cotação" severity="secondary" /> }
@@ -365,7 +401,7 @@ interface LevelsResponse {
             </tr>
           </ng-template>
           <ng-template #emptymessage>
-            <tr><td colspan="6" class="muted">Nenhuma posição.</td></tr>
+            <tr><td colspan="8" class="muted">Nenhuma posição.</td></tr>
           </ng-template>
         </p-table>
       </section>
@@ -428,8 +464,14 @@ export class PortfolioComponent {
   selAsset = '';
   customSymbol = '';
   period = '1y';
-  tx = { assetId: '', type: 'BUY', quantity: 1, price: 0, date: new Date().toISOString().slice(0, 10) };
-  assetForm = { symbol: '', name: '', type: 'STOCK' };
+  tx = { assetId: '', type: 'BUY', quantity: 1, price: 0, currency: 'BRL', date: new Date().toISOString().slice(0, 10) };
+  assetForm = { symbol: '', name: '', type: 'STOCK', currency: 'BRL' };
+
+  readonly currencyOptions = [
+    { label: 'BRL — Real', value: 'BRL' },
+    { label: 'USD — Dólar', value: 'USD' },
+    { label: 'EUR — Euro', value: 'EUR' },
+  ];
 
   readonly txTypeOptions = [
     { label: 'Compra', value: 'BUY' },
@@ -595,15 +637,15 @@ export class PortfolioComponent {
   }
 
   createAsset() {
-    const { symbol, name, type } = this.assetForm;
+    const { symbol, name, type, currency } = this.assetForm;
     if (!symbol || !name) {
       this.ok.set(false);
       this.message.set('Preencha símbolo e nome do ativo.');
       return;
     }
-    this.api.post<Asset>('/assets', { symbol, name, type }).subscribe({
+    this.api.post<Asset>('/assets', { symbol, name, type, currency }).subscribe({
       next: () => {
-        this.assetForm = { symbol: '', name: '', type: 'STOCK' };
+        this.assetForm = { symbol: '', name: '', type: 'STOCK', currency: 'BRL' };
         this.ok.set(true);
         this.message.set('Ativo criado.');
         this.loadAssets();
@@ -619,6 +661,7 @@ export class PortfolioComponent {
       type: this.tx.type,
       quantity: Number(this.tx.quantity),
       price: Number(this.tx.price),
+      currency: this.tx.currency || 'BRL',
       date: this.tx.date,
     };
     if (!body.assetId || body.quantity <= 0 || body.price < 0) {
@@ -670,6 +713,35 @@ export class PortfolioComponent {
         });
     };
     reader.readAsText(file);
+    input.value = '';
+  }
+
+  onBrokerageFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || !this.selectedPortfolioId) {
+      this.ok.set(false);
+      this.message.set('Selecione a carteira antes de importar o CEI/B3.');
+      return;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('portfolioId', this.selectedPortfolioId);
+    this.api
+      .postFormData<{ imported: number; errors: unknown[]; status: string; kind: string }>(
+        '/import/brokerage/upload',
+        formData,
+      )
+      .subscribe({
+        next: (res) => {
+          this.ok.set(res.errors.length === 0);
+          this.message.set(
+            `CEI/B3 (${res.kind}): ${res.imported} negociação(ões), ${res.errors.length} erro(s) — sem senha de corretora, só o arquivo.`,
+          );
+          this.loadPortfolio(this.selectedPortfolioId);
+        },
+        error: (err) => this.fail(err),
+      });
     input.value = '';
   }
 
@@ -729,6 +801,15 @@ export class PortfolioComponent {
       return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: this.priceCurrency() || 'BRL' }).format(value || 0);
     } catch {
       return `${this.priceCurrency()} ${Number(value || 0).toFixed(2)}`;
+    }
+  }
+
+  moneyOrig(value: number, currency?: string): string {
+    const code = (currency || 'BRL').toUpperCase();
+    try {
+      return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: code }).format(value || 0);
+    } catch {
+      return `${code} ${Number(value || 0).toFixed(2)}`;
     }
   }
 

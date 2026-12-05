@@ -4,6 +4,7 @@
 
 - **Multi-tenant:** toda tabela de domínio tem `tenantId`; toda query é escopada.
 - **Dinheiro:** `Decimal(18, 6)`; nunca `float`.
+- **Moedas:** `Account`, `Transaction` e `Asset` têm `currency` (padrão `BRL`); suportadas `BRL/USD/EUR`. Totais da carteira (`positions`, `summary`, `allocation`) são exibidos em **BRL** com conversão pelo câmbio USD/BRL e EUR/BRL (`CurrencyService`, com fallback na tabela `FxRate`); a resposta preserva o valor original (`originalValue`), a moeda (`currency`) e a taxa usada (`fxRate`). Colunas aditivas com default — dados legados não quebram.
 - **Datas:** UTC (`DateTime`), exibição no fuso do usuário.
 - **Soft delete:** `deletedAt` em entidades editáveis.
 - **Auditoria:** `createdAt`, `updatedAt`, `createdBy`.
@@ -29,9 +30,9 @@
 | Entidade | Campos principais |
 |---|---|
 | `Portfolio` | tenantId, name, currency, isDefault |
-| `Account` | portfolioId, name, institution, type |
+| `Account` | portfolioId, name, institution, type, currency (BRL padrão) |
 | `Asset` | symbol, name, type (STOCK/FII/ETF/FIXED_INCOME/CRYPTO/CASH), currency, metadata |
-| `Transaction` | portfolioId, accountId, assetId, type (BUY/SELL/DEPOSIT/WITHDRAW/DIVIDEND/INTEREST), quantity, price, fees, date |
+| `Transaction` | portfolioId, accountId, assetId, type (BUY/SELL/DEPOSIT/WITHDRAW/DIVIDEND/INTEREST), quantity, price, fees, currency (BRL padrão), date |
 | `Position` | derivada: portfolioId, assetId, quantity, averagePrice, invested, currentValue |
 | `Price` | assetId, date, close, source, fetchedAt |
 | `FxRate` | pair, date, rate, source |
@@ -42,7 +43,7 @@
 
 | Entidade | Campos principais |
 |---|---|
-| `InvestmentPolicy` | tenantId, riskProfile, horizon, targetAllocation (JSON), bands (JSON) |
+| `InvestmentPolicy` | tenantId, riskProfile, horizon, targetAllocation (JSON), bands (JSON), rebalanceBand, goalName/goalAmount/goalDate, reserveTarget, onboarded — é o IPS do onboarding (`PUT /profile`, `PUT /onboarding`, `POST /onboarding/complete`); o agente recebe o resumo no system prompt e o rebalanceamento usa alvo/bandas do perfil quando a chamada não informa `target` |
 | `Goal` | tenantId, name, targetAmount, targetDate, priority |
 | `Conversation` | tenantId, userId, title, providerId, model |
 | `Message` | conversationId, role, content, tokens, cost, createdAt |

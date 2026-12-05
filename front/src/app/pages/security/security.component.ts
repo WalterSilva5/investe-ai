@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 interface Me {
   email: string;
   twoFactorEnabled: boolean;
+  emailVerified?: boolean;
 }
 
 @Component({
@@ -12,7 +13,16 @@ interface Me {
   imports: [FormsModule],
   template: `
     <h1 class="page-title">Segurança</h1>
-    <p class="page-sub">Autenticação em dois fatores e troca de senha.</p>
+    <p class="page-sub">E-mail verificado, autenticação em dois fatores e troca de senha.</p>
+
+    @if (!verified()) {
+      <div class="alert error" style="margin-bottom:16px">
+        Seu e-mail ainda não foi confirmado. O app continua funcionando, mas confirme para garantir o acesso.
+        <button type="button" class="link" (click)="resend()" style="margin-left:8px">
+          {{ resent() ? 'Link reenviado!' : 'Reenviar link' }}
+        </button>
+      </div>
+    }
 
     <div class="grid-2">
       <section class="card">
@@ -73,6 +83,8 @@ export class SecurityComponent {
   private readonly api = inject(ApiService);
 
   readonly enabled = signal(false);
+  readonly verified = signal(true);
+  readonly resent = signal(false);
   readonly secret = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly ok = signal(false);
@@ -84,7 +96,19 @@ export class SecurityComponent {
   newPassword = '';
 
   constructor() {
-    this.api.get<Me>('/auth/me').subscribe({ next: (me) => this.enabled.set(me.twoFactorEnabled) });
+    this.api.get<Me>('/auth/me').subscribe({
+      next: (me) => {
+        this.enabled.set(me.twoFactorEnabled);
+        this.verified.set(me.emailVerified !== false);
+      },
+    });
+  }
+
+  resend() {
+    this.api.post('/auth/resend-verification', {}).subscribe({
+      next: () => this.resent.set(true),
+      error: () => this.resent.set(false),
+    });
   }
 
   enable() {

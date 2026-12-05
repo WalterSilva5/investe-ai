@@ -2,6 +2,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { PENDING_INVITE_KEY } from '../verify-invite/verify-invite.component';
 
 @Component({
   selector: 'app-login',
@@ -75,6 +76,23 @@ import { AuthService } from '../../core/auth.service';
               <p class="hint">Use ao menos 8 caracteres.</p>
             }
           </div>
+
+          @if (mode() === 'register') {
+            <div class="field" style="margin-top:12px">
+              <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+                <input
+                  type="checkbox"
+                  name="acceptTerms"
+                  [(ngModel)]="acceptTerms"
+                  style="margin-top:3px"
+                />
+                <span class="small">
+                  Li e aceito os <a routerLink="/terms" target="_blank">Termos de Uso</a> e a
+                  <a routerLink="/privacy" target="_blank">Política de Privacidade</a> (v1.0).
+                </span>
+              </label>
+            </div>
+          }
 
           @if (error()) {
             <div class="alert error" role="alert">{{ error() }}</div>
@@ -162,6 +180,7 @@ export class LoginComponent {
   email = '';
   password = '';
   name = '';
+  acceptTerms = false;
 
   constructor() {
     // Modo local: pula o login e vai direto ao app.
@@ -193,6 +212,10 @@ export class LoginComponent {
       this.error.set('A senha deve ter ao menos 8 caracteres.');
       return;
     }
+    if (this.mode() === 'register' && !this.acceptTerms) {
+      this.error.set('Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.');
+      return;
+    }
     this.loading.set(true);
     this.error.set(null);
 
@@ -202,12 +225,43 @@ export class LoginComponent {
         : this.auth.register(email, this.password, this.name.trim() || undefined);
 
     request.subscribe({
-      next: () => this.router.navigate(['/app/overview']),
+      next: () => this.afterAuth(),
       error: (err) => {
         this.error.set(err?.error?.message || 'Não foi possível entrar. Tente novamente.');
         this.loading.set(false);
       },
       complete: () => this.loading.set(false),
+    });
+  }
+
+  /** Após login/registro, consome convite pendente (link de e-mail) se houver. */
+  private afterAuth() {
+    let pending: string | null = null;
+    try {
+      pending = localStorage.getItem(PENDING_INVITE_KEY);
+    } catch {
+      /* ignora */
+    }
+    if (!pending) {
+      this.router.navigate(['/app/overview']);
+      return;
+    }
+    this.auth.acceptInvite(pending).subscribe({
+      next: (res) => {
+        try {
+          localStorage.removeItem(PENDING_INVITE_KEY);
+        } catch {
+          /* ignora */
+        }
+        this.auth.refreshMemberships();
+        this.auth.selectTenant(res.tenantId);
+        this.router.navigate(['/app/overview']);
+      },
+      error: () => {
+        this.error.set('Entramos, mas o convite não pôde ser aceito (e-mail diferente ou expirado).');
+        this.loading.set(false);
+        this.router.navigate(['/app/overview']);
+      },
     });
   }
 }

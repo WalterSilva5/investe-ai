@@ -32,6 +32,10 @@ export class CreateTransactionDto {
   @Min(0)
   fees?: number;
 
+  @IsOptional()
+  @IsString()
+  currency?: string;
+
   @IsDateString()
   date: string;
 

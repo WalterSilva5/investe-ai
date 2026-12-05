@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   Prisma,
@@ -13,6 +14,7 @@ import {
   PredictionEvolution,
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PromptRegistryService } from '../prompts/prompt-registry.service';
 import {
   AGENT_INITIAL_BANKROLL,
   AGENT_PRESETS,
@@ -79,7 +81,10 @@ export class AgentsService {
   /** Serializa o seed por tenant: overview + runner podem chamar juntos. */
   private readonly seeding = new Map<string, Promise<void>>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly prompts?: PromptRegistryService,
+  ) {}
 
   // ---------------------------------------------------------------------------
   // Seed e leitura
@@ -437,6 +442,46 @@ export class AgentsService {
     return pickChampion(await this.loadSummaries(tenantId));
   }
 
+  /**
+   * Exporta a estratégia como perfil de agente em `/app/prompts`: cria o
+   * perfil `lab-*` (primeira vez) ou atualiza o candidato vigente, com o
+   * prompt + config + resultado simulado da estratégia. Nunca ativa sozinho.
+   */
+  async exportAsProfile(tenantId: string, id: string, targetProfileId?: string) {
+    if (!this.prompts) throw new BadRequestException('Registro de prompts indisponível.');
+    const summary = await this.summaryFor(await this.getRaw(tenantId, id));
+    const slug = slugify(summary.name).slice(0, 40) || summary.kind;
+    const profileId =
+      targetProfileId?.trim() || `lab-${slug}-${tenantId.replace(/[^a-z0-9]/gi, '').slice(-6).toLowerCase()}`;
+    const stats = [
+      `tipo: ${summary.kind} · geração V${summary.generation}`,
+      `pontuação: ${summary.score} · saldo: US$ ${summary.equity} · retorno: ${summary.roiPct}%`,
+      `encerradas: ${summary.settled} · acertos: ${summary.winRatePct}% · calibração (Brier): ${summary.brier ?? '—'}`,
+      `queda máxima: ${summary.drawdownPct}%`,
+    ].join('\n');
+    const systemPrompt = [
+      summary.prompt.trim(),
+      '',
+      '---',
+      `[Laboratório de estratégias — tese vencedora (SIMULADO, sem ordem real).`,
+      `Agente "${summary.name}". Mérito medido, não promessa:`,
+      `${stats}`,
+      `Config: ${JSON.stringify(summary.config)}]`,
+    ].join('\n');
+    const notes =
+      `Laboratório: ${summary.name} (score ${summary.score}, ROI ${summary.roiPct}%, ` +
+      `${summary.settled} encerradas). Candidato — avalie e ative manualmente.`;
+    const row = await this.prompts.upsertLabExport(profileId, systemPrompt, notes);
+    return {
+      profileId: row.profileId,
+      promptId: row.id,
+      version: row.version,
+      status: row.status,
+      agentId: summary.id,
+      agentName: summary.name,
+    };
+  }
+
   // ---------------------------------------------------------------------------
   // Internos
   // ---------------------------------------------------------------------------
@@ -738,6 +783,16 @@ function sanitizeText(value: string | undefined, fallback: string): string {
   return trimmed.length ? trimmed : fallback;
 }
 
+/** Slug estável para o perfil `lab-*` (reexportar atualiza o mesmo perfil). */
+function slugify(value: string): string {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function bankrollOf(value: number | undefined, fallback: number): number {
   const bankroll = Number(value);
   if (!Number.isFinite(bankroll) || bankroll <= 0) return fallback;
@@ -751,7 +806,6 @@ function toJson(value: unknown): Prisma.InputJsonValue {
 function iso(value: Date | null): string | null {
   return value ? value.toISOString() : null;
 }
-
 function finite(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }

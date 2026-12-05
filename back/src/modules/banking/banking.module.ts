@@ -5,5 +5,6 @@ import { BankingService } from './banking.service';
 @Module({
   controllers: [BankingController],
   providers: [BankingService],
+  exports: [BankingService],
 })
 export class BankingModule {}

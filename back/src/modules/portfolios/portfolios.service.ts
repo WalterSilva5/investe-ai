@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CurrencyService, normalizeCurrency } from '../currency/currency.service';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { CreatePortfolioDto, UpdatePortfolioDto } from './dto/portfolio.dto';
 
@@ -9,10 +10,17 @@ export interface EnrichedPosition {
   symbol: string;
   name: string;
   type: string;
+  /** Moeda original do ativo (a cotação e o preço médio estão nela). */
+  currency: string;
   quantity: number;
   averagePrice: number;
   invested: number;
   currentPrice: number;
+  /** Valor atual na moeda original (quantity × currentPrice). */
+  originalValue: number;
+  /** Taxa usada para converter a moeda original em BRL. */
+  fxRate: number;
+  /** Valor atual convertido para BRL. */
   currentValue: number;
   pnl: number;
   pnlPct: number;
@@ -21,7 +29,10 @@ export interface EnrichedPosition {
 
 @Injectable()
 export class PortfoliosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly currency: CurrencyService,
+  ) {}
 
   list(tenantId: string) {
     return this.prisma.portfolio.findMany({
@@ -89,6 +100,7 @@ export class PortfoliosService {
         name: dto.name,
         institution: dto.institution,
         type: dto.type || 'BROKER',
+        currency: normalizeCurrency(dto.currency),
       },
     });
   }
@@ -107,11 +119,14 @@ export class PortfoliosService {
           where: { assetId: position.assetId },
           orderBy: { date: 'desc' },
         });
+        const currency = String(position.asset.currency || 'BRL').toUpperCase();
         const quantity = Number(position.quantity);
         const averagePrice = Number(position.averagePrice);
         const invested = Number(position.invested);
         const currentPrice = latest ? Number(latest.close) : averagePrice;
-        const currentValue = quantity * currentPrice;
+        const originalValue = quantity * currentPrice;
+        const { rate } = await this.currency.rateToBrl(currency);
+        const currentValue = originalValue * rate;
         const pnl = currentValue - invested;
         return {
           id: position.id,
@@ -119,10 +134,13 @@ export class PortfoliosService {
           symbol: position.asset.symbol,
           name: position.asset.name,
           type: position.asset.type,
+          currency,
           quantity,
           averagePrice,
           invested,
           currentPrice,
+          originalValue,
+          fxRate: rate,
           currentValue,
           pnl,
           pnlPct: invested > 0 ? (pnl / invested) * 100 : 0,
@@ -168,8 +186,13 @@ export class PortfoliosService {
     const totalInvested = positions.reduce((sum, p) => sum + p.invested, 0);
     const totalValue = positions.reduce((sum, p) => sum + p.currentValue, 0);
     const pnl = totalValue - totalInvested;
+    const foreign = positions.filter((p) => p.currency !== 'BRL');
     return {
       portfolio: { id: portfolio.id, name: portfolio.name, currency: portfolio.currency },
+      /** Moeda de exibição dos totais: sempre BRL (posições estrangeiras convertidas). */
+      displayCurrency: 'BRL',
+      hasForeignCurrency: foreign.length > 0,
+      foreignSymbols: foreign.map((p) => p.symbol),
       totalInvested,
       totalValue,
       pnl,
@@ -205,7 +228,11 @@ export class PortfoliosService {
       { symbol: string; name: string; total: number; last12m: number; count: number; lastDate: Date | null }
     >();
     for (const tx of txs) {
-      const value = Number(tx.quantity) * Number(tx.price);
+      // Proventos entram na moeda da transação; o total é exibido em BRL.
+      const { rate } = await this.currency.rateToBrl(
+        (tx as { currency?: string }).currency || 'BRL',
+      );
+      const value = Number(tx.quantity) * Number(tx.price) * rate;
       if (!(value > 0)) continue;
       const entry = acc.get(tx.assetId) || {
         symbol: tx.asset.symbol,

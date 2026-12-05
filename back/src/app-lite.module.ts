@@ -30,11 +30,16 @@ import { OpportunitiesModule } from './modules/opportunities/opportunities.modul
 import { BusinessModule } from './modules/business/business.module';
 import { LearningModule } from './modules/learning/learning.module';
 import { DiscoveryModule } from './modules/discovery/discovery.module';
+import { ProfileModule } from './modules/profile/profile.module';
+import { CurrencyModule } from './modules/currency/currency.module';
 import { PromptsModule } from './modules/prompts/prompts.module';
 import { PaperModule } from './modules/paper/paper.module';
 import { PredictionModule } from './modules/prediction/prediction.module';
+import { RagModule } from './modules/rag/rag.module';
 import { TeachModule } from './modules/teach/teach.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { BackupModule } from './modules/backup/backup.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 /**
  * Variante do AppModule usada pelo sidecar do desktop Tauri.
@@ -84,8 +89,13 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     PromptsModule,
     PaperModule,
     PredictionModule,
+    ProfileModule,
+    CurrencyModule,
     TeachModule,
     NotificationsModule,
+    BackupModule,
+    AuditModule,
+    RagModule,
   ],
   providers: [
     {

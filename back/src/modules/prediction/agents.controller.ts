@@ -59,4 +59,17 @@ export class AgentsController {
   retire(@TenantId() tenantId: string, @Param('id') id: string) {
     return this.agents.update(tenantId, id, { status: 'RETIRED' });
   }
+
+  /**
+   * Exporta a estratégia como perfil de agente em `/app/prompts`
+   * (cria o perfil `lab-*` ou atualiza o candidato vigente).
+   */
+  @Post(':id/export')
+  exportAsProfile(
+    @TenantId() tenantId: string,
+    @Param('id') id: string,
+    @Body() body: { profileId?: string },
+  ) {
+    return this.agents.exportAsProfile(tenantId, id, body?.profileId);
+  }
 }

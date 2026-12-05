@@ -6,7 +6,6 @@ import { TenantGuard } from '../../common/guards/tenant.guard';
 import { PromptRegistryService } from '../prompts/prompt-registry.service';
 import { PromptEvalService } from './prompt-eval.service';
 import { PromptTuneService } from './prompt-tune.service';
-import { AGENT_PROFILES } from './agent-profiles';
 
 @ApiTags('prompts')
 @ApiBearerAuth()
@@ -20,8 +19,8 @@ export class PromptAdminController {
   ) {}
 
   @Get('profiles')
-  profiles() {
-    return AGENT_PROFILES.map((profile) => ({ id: profile.id, name: profile.name, icon: profile.icon }));
+  async profiles() {
+    return this.prompts.profiles();
   }
 
   @Get()

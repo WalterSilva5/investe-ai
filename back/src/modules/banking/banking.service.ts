@@ -2,6 +2,11 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Transaction } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ImportStatementDto } from './dto/import-statement.dto';
+import {
+  brokerRowsToCashLegs,
+  descriptionSimilarity,
+  parseBrokerageText,
+} from './brokerage-parse';
 
 interface ParsedTransaction {
   date: Date;
@@ -89,10 +94,11 @@ export class BankingService {
     return { updated: transactions.length };
   }
 
-  /** Concilia lançamentos do extrato com transações da carteira (valor + data ±3 dias). */
+  /** Concilia lançamentos do extrato com transações da carteira (valor + data + descrição). */
   async reconcile(tenantId: string) {
     const portfolioTransactions = await this.prisma.transaction.findMany({
       where: { portfolio: { tenantId } },
+      include: { asset: true },
     });
     const bankTransactions = await this.prisma.bankTransaction.findMany({
       where: { statement: { tenantId }, reconciledAt: null },
@@ -103,24 +109,17 @@ export class BankingService {
     let matched = 0;
 
     for (const bank of bankTransactions) {
-      const bankAmount = Number(bank.amount);
-      const candidates = portfolioTransactions.filter((txn) => {
-        if (used.has(txn.id)) return false;
-        const amountMatch = Math.abs(this.cashValue(txn) - bankAmount) <= 0.01;
-        const days = Math.abs(txn.date.getTime() - bank.date.getTime()) / 86_400_000;
-        return amountMatch && days <= 3;
-      });
-
-      // Só concilia quando há exatamente um candidato (evita falso positivo).
-      if (candidates.length !== 1) continue;
-
-      const match = candidates[0];
-      await this.prisma.bankTransaction.update({
-        where: { id: bank.id },
-        data: { portfolioTransactionId: match.id, reconciledAt: new Date() },
-      });
-      used.add(match.id);
-      matched += 1;
+      const ranked = this.rankCandidates(bank, portfolioTransactions.filter((t) => !used.has(t.id)));
+      // Só concilia automaticamente com escore alto e folga sobre o 2º colocado.
+      if (ranked.length && ranked[0].score >= 0.85 && (ranked.length < 2 || ranked[0].score - ranked[1].score >= 0.1)) {
+        const match = portfolioTransactions.find((t) => t.id === ranked[0].id)!;
+        await this.prisma.bankTransaction.update({
+          where: { id: bank.id },
+          data: { portfolioTransactionId: match.id, reconciledAt: new Date() },
+        });
+        used.add(match.id);
+        matched += 1;
+      }
     }
 
     return {
@@ -128,6 +127,181 @@ export class BankingService {
       unmatched: bankTransactions.length - matched,
       total: bankTransactions.length,
     };
+  }
+
+  /**
+   * Sugestões de conciliação extrato x carteira, com status por lançamento:
+   * - matched: já conciliado (com vínculo);
+   * - suggested: há ao menos um candidato com escore >= 0,5;
+   * - unmatched: sem candidato plausível.
+   */
+  async suggestions(tenantId: string, limit = 100) {
+    const capped = Math.max(1, Math.min(500, limit));
+    const [portfolioTransactions, bankTransactions] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { portfolio: { tenantId } },
+        include: { asset: true },
+        orderBy: { date: 'desc' },
+        take: 2000,
+      }),
+      this.prisma.bankTransaction.findMany({
+        where: { statement: { tenantId }, reconciledAt: null },
+        orderBy: { date: 'desc' },
+        take: capped,
+      }),
+    ]);
+
+    return bankTransactions.map((bank) => {
+      const ranked = this.rankCandidates(bank, portfolioTransactions).slice(0, 3);
+      const status = ranked.length && ranked[0].score >= 0.5 ? 'suggested' : 'unmatched';
+      return {
+        bankTransaction: {
+          id: bank.id,
+          date: bank.date,
+          description: bank.description,
+          amount: bank.amount,
+          category: bank.category,
+        },
+        status,
+        candidates: ranked.map((c) => {
+          const txn = portfolioTransactions.find((t) => t.id === c.id)!;
+          return {
+            transactionId: txn.id,
+            symbol: txn.asset.symbol,
+            assetName: txn.asset.name,
+            type: txn.type,
+            quantity: txn.quantity,
+            price: txn.price,
+            date: txn.date,
+            score: c.score,
+            reasons: c.reasons,
+          };
+        }),
+      };
+    });
+  }
+
+  /** Confirma manualmente o vínculo extrato <-> transação da carteira. */
+  async confirm(tenantId: string, bankTransactionId: string, portfolioTransactionId: string) {
+    const bank = await this.prisma.bankTransaction.findFirst({
+      where: { id: bankTransactionId, statement: { tenantId } },
+    });
+    if (!bank) throw new NotFoundException('Lançamento do extrato não encontrado.');
+    const txn = await this.prisma.transaction.findFirst({
+      where: { id: portfolioTransactionId, portfolio: { tenantId } },
+    });
+    if (!txn) throw new NotFoundException('Transação da carteira não encontrada.');
+    return this.prisma.bankTransaction.update({
+      where: { id: bank.id },
+      data: { portfolioTransactionId: txn.id, reconciledAt: new Date() },
+    });
+  }
+
+  /**
+   * Relatório de divergências banking x carteira no período:
+   * - extrato sem vínculo (unmatched);
+   * - transações da carteira sem contrapartida no extrato (orphans);
+   * - totais de caixa de cada lado e a diferença.
+   */
+  async divergences(tenantId: string, days = 90) {
+    const window = Math.max(7, Math.min(365, days));
+    const since = new Date();
+    since.setDate(since.getDate() - window);
+
+    const [bankUnmatched, portfolioTxns] = await Promise.all([
+      this.prisma.bankTransaction.findMany({
+        where: { statement: { tenantId }, reconciledAt: null, date: { gte: since } },
+        orderBy: { date: 'desc' },
+        take: 500,
+      }),
+      this.prisma.transaction.findMany({
+        where: { portfolio: { tenantId }, date: { gte: since } },
+        include: { asset: true, bankTransactions: { select: { id: true } } },
+        orderBy: { date: 'desc' },
+        take: 2000,
+      }),
+    ]);
+
+    const orphans = portfolioTxns.filter((t) => t.bankTransactions.length === 0);
+    const bankNet = bankUnmatched.reduce((acc, b) => acc + Number(b.amount), 0);
+    const portfolioNet = orphans.reduce((acc, t) => acc + this.cashValue(t), 0);
+
+    return {
+      period: { since: since.toISOString(), days: window },
+      bankUnmatched: bankUnmatched.map((b) => ({
+        id: b.id,
+        date: b.date,
+        description: b.description,
+        amount: b.amount,
+        category: b.category,
+      })),
+      portfolioOrphans: orphans.map((t) => ({
+        id: t.id,
+        date: t.date,
+        symbol: t.asset.symbol,
+        type: t.type,
+        quantity: t.quantity,
+        price: t.price,
+        cashValue: this.round2(this.cashValue(t)),
+      })),
+      totals: {
+        bankUnmatchedCount: bankUnmatched.length,
+        bankUnmatchedNet: this.round2(bankNet),
+        portfolioOrphansCount: orphans.length,
+        portfolioOrphansNet: this.round2(portfolioNet),
+        diff: this.round2(bankNet - portfolioNet),
+      },
+    };
+  }
+
+  /** Ranqueia transações da carteira candidatas a um lançamento do extrato. */
+  private rankCandidates(
+    bank: { amount: unknown; date: Date; description: string },
+    candidates: Array<Transaction & { asset?: { symbol: string; name: string } }>,
+  ): Array<{ id: string; score: number; reasons: string[] }> {
+    const bankAmount = Number(bank.amount);
+    const tolerance = Math.max(0.01, Math.abs(bankAmount) * 0.002);
+    const scored: Array<{ id: string; score: number; reasons: string[] }> = [];
+
+    for (const txn of candidates) {
+      const amountDiff = Math.abs(this.cashValue(txn) - bankAmount);
+      if (amountDiff > Math.max(tolerance, 0.5)) continue;
+      const days = Math.abs(txn.date.getTime() - bank.date.getTime()) / 86_400_000;
+      if (days > 7) continue;
+
+      let score = 0;
+      const reasons: string[] = [];
+      if (amountDiff <= 0.01) {
+        score += 0.6;
+        reasons.push('valor exato');
+      } else if (amountDiff <= tolerance) {
+        score += 0.4;
+        reasons.push('valor aproximado');
+      } else {
+        score += 0.15;
+        reasons.push('valor próximo');
+      }
+      if (days <= 1) {
+        score += 0.3;
+        reasons.push('mesmo dia/±1 dia');
+      } else if (days <= 3) {
+        score += 0.2;
+        reasons.push('data ±3 dias');
+      } else {
+        score += 0.1;
+        reasons.push('data ±7 dias');
+      }
+      const desc = descriptionSimilarity(bank.description, txn.asset?.symbol || '', txn.asset?.name);
+      if (desc >= 0.5) {
+        score += 0.15;
+        reasons.push('descrição compatível');
+      } else if (desc > 0) {
+        score += 0.05;
+      }
+      scored.push({ id: txn.id, score: Math.min(1, Math.round(score * 100) / 100), reasons });
+    }
+
+    return scored.sort((a, b) => b.score - a.score);
   }
 
   async reconciliation(tenantId: string) {
@@ -174,10 +348,9 @@ export class BankingService {
   }
 
   async import(tenantId: string, dto: ImportStatementDto) {
-    const text = dto.content;
-    const parsed =
-      dto.format.toUpperCase() === 'CSV' ? this.parseCsv(text) : this.parseOfx(text);
-    return this.persist(tenantId, dto.name, dto.institution, dto.format, parsed);
+    const format = dto.format.toUpperCase();
+    const parsed = await this.parseText(dto.content, format);
+    return this.persist(tenantId, dto.name, dto.institution, format, parsed);
   }
 
   async importFile(
@@ -189,10 +362,32 @@ export class BankingService {
     if (format === 'PDF') {
       parsed = await this.parsePdf(input.buffer);
     } else {
-      const text = input.buffer.toString('utf8');
-      parsed = format === 'CSV' ? this.parseCsv(text) : this.parseOfx(text);
+      parsed = await this.parseText(this.decodeText(input.buffer), format);
     }
     return this.persist(tenantId, input.name, input.institution, format, parsed);
+  }
+
+  /** Roteador de parsers de extrato/corretora (texto já decodificado). */
+  private async parseText(content: string, format: string): Promise<ParsedTransaction[]> {
+    switch (format) {
+      case 'CSV':
+        return this.parseCsv(content);
+      case 'CEI':
+      case 'B3':
+        return brokerRowsToCashLegs(parseBrokerageText(content).rows);
+      default:
+        return this.parseOfx(content);
+    }
+  }
+
+  /**
+   * CEI/B3 costumam sair em Latin-1 (acentos). Tenta UTF-8 e recorre para
+   * Latin-1 quando há caracteres de substituição — sem persistir o bruto.
+   */
+  private decodeText(buffer: Buffer): string {
+    const utf8 = buffer.toString('utf8');
+    if (utf8.includes('�')) return buffer.toString('latin1');
+    return utf8;
   }
 
   async summary(tenantId: string, months = 6) {

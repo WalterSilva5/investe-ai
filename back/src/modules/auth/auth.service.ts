@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -12,6 +13,10 @@ import { generateSecret, generateURI, verify } from 'otplib';
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { MailService } from '../mail/mail.service';
+
+/** Versão vigente dos Termos de Uso + Política de Privacidade. */
+export const TERMS_VERSION = '1.0';
 
 export interface TokenPair {
   accessToken: string;
@@ -26,20 +31,33 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   async register(dto: RegisterDto) {
     const email = dto.email.toLowerCase().trim();
     const exists = await this.prisma.user.findUnique({ where: { email } });
     if (exists) throw new ConflictException('E-mail já cadastrado.');
+    if (dto.acceptTerms !== true) {
+      throw new BadRequestException(
+        'É preciso aceitar os Termos de Uso e a Política de Privacidade.',
+      );
+    }
 
     const passwordHash = await argon2.hash(dto.password);
     const tenantName = dto.name?.trim() || email.split('@')[0];
     const slug = await this.uniqueSlug(tenantName);
+    const termsVersion = dto.termsVersion?.trim() || TERMS_VERSION;
 
     const user = await this.prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
-        data: { email, passwordHash, name: dto.name?.trim() },
+        data: {
+          email,
+          passwordHash,
+          name: dto.name?.trim(),
+          termsAcceptedVersion: termsVersion,
+          termsAcceptedAt: new Date(),
+        },
       });
       const tenant = await tx.tenant.create({
         data: { name: tenantName, slug },
@@ -50,6 +68,7 @@ export class AuthService {
       return created;
     });
 
+    await this.sendVerificationEmail(user.id, user.email);
     const tokens = await this.issueTokens(user.id, user.email);
     return { user: this.publicUser(user), ...tokens };
   }
@@ -121,6 +140,59 @@ export class AuthService {
       twoFactorEnabled: user.twoFactorEnabled,
       memberships: user.memberships,
     };
+  }
+
+  /** Verificação de e-mail (bloqueio suave: só sinaliza, não trava o login). */
+  async verifyEmail(rawToken: string) {
+    const stored = await this.prisma.token.findUnique({
+      where: { tokenHash: this.hash(rawToken.trim()) },
+    });
+    if (
+      !stored ||
+      stored.consumedAt ||
+      stored.expiresAt < new Date() ||
+      stored.type !== 'EMAIL_VERIFICATION'
+    ) {
+      throw new UnauthorizedException('Token de verificação inválido ou expirado.');
+    }
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: stored.userId },
+        data: { emailVerifiedAt: new Date() },
+      }),
+      this.prisma.token.update({ where: { id: stored.id }, data: { consumedAt: new Date() } }),
+    ]);
+    return { ok: true };
+  }
+
+  async resendVerification(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Usuário não encontrado.');
+    if (user.emailVerifiedAt) return { ok: true, alreadyVerified: true };
+    await this.sendVerificationEmail(user.id, user.email);
+    return { ok: true };
+  }
+
+  private async sendVerificationEmail(userId: string, email: string) {
+    const raw = randomBytes(32).toString('hex');
+    await this.prisma.token.create({
+      data: {
+        userId,
+        type: 'EMAIL_VERIFICATION',
+        tokenHash: this.hash(raw),
+        expiresAt: new Date(Date.now() + 48 * 3_600_000),
+      },
+    });
+    const link = `${this.config.get('FRONTEND_URL') || 'http://localhost:4200'}/verify-email?token=${raw}`;
+    const result = await this.mail.send({
+      to: email,
+      subject: 'Confirme seu e-mail — wsi-invest-ai',
+      text: `Confirme seu e-mail acessando ${link} (expira em 48h).`,
+    });
+    // Dev/sem SMTP: loga o link em vez de enviar — bloqueio é suave, só aviso na UI.
+    if (!result.sent || process.env.NODE_ENV !== 'production') {
+      this.logger.log(`Verificação de e-mail (${email}): ${link}`);
+    }
   }
 
   async logout(refreshToken: string) {
@@ -264,6 +336,8 @@ export class AuthService {
           name: input.name,
           googleId: input.googleId,
           emailVerifiedAt: new Date(),
+          termsAcceptedVersion: `${TERMS_VERSION}-oauth`,
+          termsAcceptedAt: new Date(),
         },
       });
       const tenant = await tx.tenant.create({ data: { name: tenantName, slug } });
@@ -303,8 +377,20 @@ export class AuthService {
     return createHash('sha256').update(value).digest('hex');
   }
 
-  private publicUser(user: { id: string; email: string; name: string | null }) {
-    return { id: user.id, email: user.email, name: user.name };
+  private publicUser(user: {
+    id: string;
+    email: string;
+    name: string | null;
+    emailVerifiedAt?: Date | null;
+    termsAcceptedVersion?: string | null;
+  }) {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      termsAcceptedVersion: user.termsAcceptedVersion ?? null,
+    };
   }
 
   private async uniqueSlug(base: string): Promise<string> {

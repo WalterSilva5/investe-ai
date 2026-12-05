@@ -10,6 +10,8 @@ import { PromptTuneService } from '../ai/prompt-tune.service';
 import { OpportunitiesService } from '../opportunities/opportunities.service';
 import { PaperService } from '../paper/paper.service';
 import { DailyService } from '../daily/daily.service';
+import { BankingService } from '../banking/banking.service';
+import { BackupService } from '../backup/backup.service';
 
 @Injectable()
 export class SchedulerService {
@@ -26,7 +28,21 @@ export class SchedulerService {
     private readonly promptTune: PromptTuneService,
     private readonly paper: PaperService,
     private readonly daily: DailyService,
+    private readonly backup: BackupService,
+    private readonly banking: BankingService,
   ) {}
+
+  /** Todo dia, 2h: backup do SQLite (retenção de 7 dias). */
+  @Cron('0 2 * * *')
+  async dailyBackup(): Promise<void> {
+    if (process.env.ENABLE_CRON === 'false') return;
+    try {
+      const result = this.backup.runBackup();
+      this.logger.log(`Backup diário: ${result.file} (${result.sizeBytes} bytes).`);
+    } catch (error) {
+      this.logger.warn(`Falha no backup diário: ${(error as Error).message}`);
+    }
+  }
 
   /** Dias úteis, 8h10: rotina diária (desk salvo como documento + notificação). */
   @Cron('10 8 * * 1-5')
@@ -233,6 +249,34 @@ export class SchedulerService {
         );
       } catch (error) {
         this.logger.warn(`Falha no paper trading ${tenantId}: ${(error as Error).message}`);
+      }
+    }
+  }
+
+  /**
+   * Dias úteis, 7h30 — conciliação automática banking x carteira.
+   * Roda o match conservador (só escore alto) em tenants com extrato;
+   * sugestões e divergências ficam disponíveis em /banking para confirmação.
+   */
+  @Cron('30 7 * * 1-5')
+  async reconcileBanking(): Promise<void> {
+    if (process.env.ENABLE_CRON === 'false') return;
+
+    const tenants = await this.prisma.bankStatement.findMany({
+      select: { tenantId: true },
+      distinct: ['tenantId'],
+    });
+
+    for (const { tenantId } of tenants) {
+      try {
+        const result = await this.banking.reconcile(tenantId);
+        if (result.matched) {
+          this.logger.log(
+            `Conciliação ${tenantId}: ${result.matched}/${result.total} casado(s), ${result.unmatched} pendente(s).`,
+          );
+        }
+      } catch (error) {
+        this.logger.warn(`Falha na conciliação ${tenantId}: ${(error as Error).message}`);
       }
     }
   }

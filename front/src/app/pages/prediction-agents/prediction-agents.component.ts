@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -230,6 +231,15 @@ interface EvolveResult {
   retired: number | string[];
   created: number | string[];
   champion: AgentSummary | string | null;
+}
+
+interface ExportResult {
+  profileId: string;
+  promptId: string;
+  version: number;
+  status: string;
+  agentId: string;
+  agentName: string;
 }
 
 interface PresetOption {
@@ -1955,7 +1965,7 @@ const ARENA_STYLES = `
  */
 @Component({
   selector: 'app-prediction-agents',
-  imports: [FormsModule, DialogModule],
+  imports: [FormsModule, RouterModule, DialogModule],
   template: `
     <h1 class="a-sr">Laboratório de estratégias</h1>
 
@@ -2144,6 +2154,20 @@ const ARENA_STYLES = `
         </div>
       }
 
+      @if (exported(); as ex) {
+        <div class="a-note">
+          <span>
+            Perfil <b>{{ ex.profileId }}</b> (v{{ ex.version }}) criado a partir de {{ ex.agentName }}.
+            <a
+              class="a-launch-link"
+              [routerLink]="['/app/prompts']"
+              [queryParams]="{ profile: ex.profileId }"
+            >abrir em prompts →</a>
+          </span>
+          <button type="button" class="a-x" aria-label="Fechar aviso" (click)="exported.set(null)">×</button>
+        </div>
+      }
+
       @if (champion(); as ch) {
         <section class="a-champ">
           <div>
@@ -2225,7 +2249,19 @@ const ARENA_STYLES = `
                 {{ ch.readiness.ready ? 'Critérios mínimos atingidos.' : 'Ainda não atinge todos os critérios.' }}
                 Tudo simulado; nenhuma ordem real é enviada. O saldo exibido é simulado: não é dinheiro disponível nem garantia de ganho real.
               </span>
-              <button type="button" class="a-link" (click)="selectAgent(ch)">ver detalhes →</button>
+              <span style="display:flex;gap:12px;align-items:center">
+                <button
+                  type="button"
+                  class="a-link"
+                  [disabled]="exportingId() === ch.id"
+                  (click)="exportAsProfile(ch)"
+                  title="Cria ou atualiza um perfil de agente em Prompts com a tese e a config desta estratégia"
+                >
+                  {{ exportingId() === ch.id ? 'exportando…' : 'exportar como perfil →' }}
+                </button>
+                <button type="button" class="a-link" (click)="selectAgent(ch)">ver detalhes →</button>
+                <a class="a-link" [routerLink]="['/app/prompts']">perfis de agente →</a>
+              </span>
             </div>
           </div>
 
@@ -2409,6 +2445,21 @@ const ARENA_STYLES = `
                 >
                   <i class="pi" [class.pi-trash]="pendingRetire() !== d.id" [class.pi-check]="pendingRetire() === d.id"></i>
                   {{ pendingRetire() === d.id ? 'Confirmar aposentadoria' : 'Aposentar' }}
+                </button>
+                <button
+                  type="button"
+                  class="a-btn ghost"
+                  [disabled]="exportingId() === d.id"
+                  (click)="exportAsProfile(d)"
+                  title="Cria ou atualiza um perfil de agente em Prompts com a tese e a config desta estratégia"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-upload]="!exportingId() || exportingId() !== d.id"
+                    [class.pi-spinner]="exportingId() === d.id"
+                    [class.pi-spin]="exportingId() === d.id"
+                  ></i>
+                  {{ exportingId() === d.id ? 'Exportando…' : 'Exportar como perfil' }}
                 </button>
                 <button type="button" class="a-btn ghost" (click)="closeDetail()">
                   <i class="pi pi-times"></i>
@@ -2720,6 +2771,7 @@ const ARENA_STYLES = `
             <p><b>2. Comece pequeno.</b> Use um valor que você aceita perder. O objetivo é comparar o resultado real com o simulado, não acertar o próximo mercado.</p>
             <p><b>3. Execute você mesmo.</b> A plataforma não envia ordens. Você compra e vende manualmente na corretora e registra o que aconteceu.</p>
             <p><b>4. Resultado passado não é garantia.</b> O selo é um filtro de qualidade, não uma promessa de lucro. Mercado, liquidez e taxa mudam o resultado.</p>
+            <p><b>5. Leve a tese ao agente.</b> O botão <b>Exportar como perfil</b> cria um candidato em <a class="a-launch-link" [routerLink]="['/app/prompts']">prompts do agente →</a> com a tese e a config da estratégia — a ativação continua manual, com avaliação.</p>
           </div>
         </section>
       </div>
@@ -2853,6 +2905,8 @@ export class PredictionAgentsComponent implements OnDestroy {
   readonly detailLoading = signal(false);
   readonly savingId = signal<string | null>(null);
   readonly pendingRetire = signal<string | null>(null);
+  readonly exportingId = signal<string | null>(null);
+  readonly exported = signal<ExportResult | null>(null);
   readonly lastSync = signal<Date | null>(null);
   readonly createError = signal<string | null>(null);
 
@@ -3177,6 +3231,29 @@ export class PredictionAgentsComponent implements OnDestroy {
       });
   }
 
+  /** Exporta a estratégia como perfil de agente em /app/prompts (cria ou atualiza o candidato). */
+  exportAsProfile(agent: AgentSummary): void {
+    if (!this.auth.tenantId() || this.exportingId()) return;
+    this.exportingId.set(agent.id);
+    this.actionError.set(null);
+    this.api
+      .post<ExportResult>(`/prediction/agents/${agent.id}/export`, {})
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.exportingId.set(null);
+          this.exported.set(result);
+          this.showNotice(
+            `Estratégia ${agent.name} exportada como perfil ${result.profileId} (v${result.version}).`,
+          );
+        },
+        error: (err: unknown) => {
+          this.exportingId.set(null);
+          this.actionError.set(this.messageOf(err, 'Falha ao exportar a estratégia como perfil.'));
+        },
+      });
+  }
+
   openCreate(): void {
     this.newName = '';
     this.newKind = 'quant';
@@ -3185,7 +3262,6 @@ export class PredictionAgentsComponent implements OnDestroy {
     this.createError.set(null);
     this.dialogOpen.set(true);
   }
-
   setNewKind(kind: AgentKind): void {
     if (this.newKind === kind) return;
     this.newKind = kind;

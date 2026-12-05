@@ -5,8 +5,10 @@ export class ContributionDto {
   @Min(0.01)
   amount: number;
 
+  /** Opcional: quando ausente, usa a alocação alvo do perfil do investidor. */
+  @IsOptional()
   @IsObject()
-  target: Record<string, number>;
+  target?: Record<string, number>;
 
   /** Texto livre: restrições e preferências do usuário ("nada de cripto hoje", "priorize FIIs", "só ITUB4"). */
   @IsOptional()
@@ -50,6 +52,7 @@ export class ProjectDto {
 }
 
 export class RebalanceDto {
+  @IsOptional()
   @IsObject()
-  target: Record<string, number>;
+  target?: Record<string, number>;
 }

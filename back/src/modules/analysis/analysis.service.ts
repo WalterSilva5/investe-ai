@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { AiProviderRegistry } from '../ai-provider/ai-provider.registry';
 import { PortfoliosService } from '../portfolios/portfolios.service';
+import { ProfileService } from '../profile/profile.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ContributionDto, ProjectDto, RebalanceDto, RunwayDto } from './dto/analysis.dto';
 import { applyContributionContext } from './context';
@@ -29,6 +30,7 @@ export class AnalysisService {
     private readonly portfolios: PortfoliosService,
     private readonly prisma: PrismaService,
     private readonly registry: AiProviderRegistry,
+    private readonly profile: ProfileService,
   ) {}
 
   async runway(tenantId: string, dto: RunwayDto) {
@@ -75,8 +77,9 @@ export class AnalysisService {
   }
 
   async rebalance(tenantId: string, dto: RebalanceDto) {
-    const { items, total } = await this.rebalanceItems(tenantId, dto.target);
-    return { total, items };
+    const target = await this.resolveTarget(tenantId, dto.target);
+    const { items, total } = await this.rebalanceItems(tenantId, target);
+    return { total, items, usedProfile: !dto.target || !Object.keys(dto.target).length };
   }
 
   /**
@@ -88,15 +91,16 @@ export class AnalysisService {
     if (!dto.amount || dto.amount <= 0) {
       throw new BadRequestException('Informe um valor de aporte maior que zero.');
     }
-    const { items, total } = await this.rebalance(tenantId, { target: dto.target });
-    const eligible = items.filter((i) => (dto.target[i.type] ?? 0) > 0);
+    const target = await this.resolveTarget(tenantId, dto.target);
+    const { items, total } = await this.rebalance(tenantId, { target });
+    const eligible = items.filter((i) => (target[i.type] ?? 0) > 0);
     if (!eligible.length) {
       throw new BadRequestException('Defina ao menos uma meta maior que zero.');
     }
 
     let weights = eligible.map((i) => Math.max(0, i.targetPct - i.currentPct));
     if (weights.every((w) => w === 0)) {
-      weights = eligible.map((i) => dto.target[i.type]);
+      weights = eligible.map((i) => target[i.type]);
     }
     const sum = weights.reduce((a, b) => a + b, 0);
 
@@ -192,10 +196,12 @@ export class AnalysisService {
 
   /**
    * Itens do rebalanceamento tolerando workspace sem carteira
-   * (sem posições, tudo conta como 0% atual).
+   * (sem posições, tudo conta como 0% atual). Quando o perfil do investidor
+   * tem bandas, cada item informa a banda e se passou dela (needsRebalance).
    */
   private async rebalanceItems(tenantId: string, target: Record<string, number>) {
     const summary = await this.portfolioSummary(tenantId);
+    const policy = await this.profile.get(tenantId).catch(() => null);
     let currentByType = new Map<string, number>();
     let total = 0;
     if (summary.portfolio.id) {
@@ -209,6 +215,7 @@ export class AnalysisService {
       const currentPct = total > 0 ? (currentValue / total) * 100 : 0;
       const targetValue = (targetPct / 100) * total;
       const drift = currentPct - targetPct;
+      const band = policy?.bands?.[type] ?? policy?.rebalanceBand ?? null;
       return {
         type,
         targetPct,
@@ -216,11 +223,30 @@ export class AnalysisService {
         currentValue,
         targetValue,
         driftPct: Math.round(drift * 100) / 100,
+        band,
+        needsRebalance: band != null ? Math.abs(drift) > band : null,
         move: targetValue - currentValue,
       };
     });
 
     return { items, total };
+  }
+
+  /**
+   * Alvo do rebalanceamento: o informado na chamada ou, na falta dele,
+   * a alocação alvo do perfil do investidor (IPS do onboarding).
+   */
+  private async resolveTarget(
+    tenantId: string,
+    target?: Record<string, number>,
+  ): Promise<Record<string, number>> {
+    if (target && Object.keys(target).length) return target;
+    const policy = await this.profile.get(tenantId).catch(() => null);
+    const fromProfile = policy?.targetAllocation || {};
+    if (Object.keys(fromProfile).length) return fromProfile;
+    throw new BadRequestException(
+      'Informe o alvo (target) ou cadastre a alocação alvo no onboarding (/app/onboarding).',
+    );
   }
 
   private async portfolioSummary(tenantId: string) {

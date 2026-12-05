@@ -28,6 +28,26 @@
 - Guards por rota e por recurso.
 - Nunca confiar em `tenantId` do cliente.
 
+## Beta fechado (convites)
+
+- Acesso por convite: só `OWNER`/`ADMIN` convidam (`POST /invites`), sempre isolado por tenant.
+- `ADMIN` convida `MEMBER`/`VIEWER`; só `OWNER` promove a `ADMIN` (nunca há convite direto para `OWNER`).
+- Convite = token aleatório de 32 bytes (hash SHA-256 no banco), expira em 7 dias, uso único; revogável (`DELETE /invites/:id`).
+- Aceite (`POST /invites/accept`) exige login com o **mesmo e-mail** do convidado e cria a `Membership` com o papel convidado.
+- Sem SMTP configurado, o link é logado no servidor em dev (nunca exposto na API em produção).
+
+## Verificação de e-mail (bloqueio suave)
+
+- Registro gera token `EMAIL_VERIFICATION` (48h) e envia via provedor configurado ou loga em dev.
+- `POST /auth/verify-email` confirma; `POST /auth/resend-verification` reenvia.
+- Não verificado **não trava** o app: banner de aviso no shell e na tela de Segurança, sem bloquear rotas.
+
+## Termos e privacidade (LGPD)
+
+- Páginas públicas `/terms` e `/privacy` (versão `1.0`).
+- Registro exige checkbox de aceite (`acceptTerms: true`); a versão aceita fica salva no usuário (`termsAcceptedVersion` + `termsAcceptedAt`).
+- Login Google registra aceite como `1.0-oauth` (e-mail já verificado pelo Google).
+
 ## Criptografia
 
 - Chaves de provedores: AES-256-GCM com `AI_ENCRYPTION_KEY` (fora do banco).

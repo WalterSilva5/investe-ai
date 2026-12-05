@@ -84,6 +84,12 @@ OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1
 AI_ENCRYPTION_KEY=
 ```
 
+## Mobile / PWA
+
+O front já é instalável como PWA (manifest + ícones em `front/public/`) e as
+telas de banking/carteira são responsivas a 360px. Detalhes e o passo a passo
+para gerar o app nativo depois (Capacitor): ver `docs/mobile.md`.
+
 ## Backup e restauração
 
 ```bash

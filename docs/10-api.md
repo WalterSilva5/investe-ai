@@ -26,7 +26,7 @@ Documentação interativa: `GET /api/docs` (Swagger).
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/health` | Status do serviço |
+| GET | `/health` | Status do serviço: `status`, `uptimeSeconds`, `db` (status + latência), `cron` (habilitado?), `aiUsageToday` (tokens do dia + chats) |
 
 ## Tenants (`/tenants`)
 
@@ -289,3 +289,20 @@ Categorias: `MACRO`, `RENDA_FIXA`, `ACOES`, `CRIPTO`, `CARTEIRA`, `GERAL`.
 | GET | `/admin/usage` | Uso de IA por tenant |
 
 > Requer e-mail em `ADMIN_EMAILS` (separado por vírgula).
+
+## Auditoria (`/audit`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/audit?from=&to=&action=&take=&skip=` | Eventos do tenant (filtro por período/tipo + paginação, máx. 200 por página) |
+
+## Backup (`/backup`)
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/backup/list` | Backups disponíveis (mesmo formato de `scripts/backup.sh`) |
+| POST | `/backup/run` | Cria um backup agora (fora do cron diário 2h) |
+| POST | `/backup/restore` | Restaura o banco a partir de um backup — `{ file }` (reinicie a API em seguida) |
+| GET | `/backup/download?file=` | Baixa o arquivo `.db` |
+
+> Requer e-mail em `ADMIN_EMAILS`. Retenção de 7 dias (cron + `scripts/backup.sh`).

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { FixedIncomeService } from '../fixed-income/fixed-income.service';
 import { DocumentsService } from '../documents/documents.service';
 import { MemoriesService } from '../memories/memories.service';
@@ -25,6 +25,7 @@ import {
 } from '../market/daytrade';
 import { NewsService } from '../insights/news.service';
 import { FxService } from '../market/fx.service';
+import { RagService } from '../rag/rag.service';
 import { ToolDefinition } from '../ai-provider/openai-compatible.provider';
 import { toolsForProfile } from './agent-profiles';
 
@@ -57,6 +58,7 @@ export class AiToolsService {
     private readonly whatIf: WhatIfService,
     private readonly insightsNews: NewsService,
     private readonly fx: FxService,
+    @Optional() private readonly rag?: RagService,
   ) {}
 
   definitions(): ToolDefinition[] {
@@ -383,7 +385,7 @@ export class AiToolsService {
         function: {
           name: 'search_documents',
           description:
-            'Busca nas notas/documentos do usuário por palavras-chave. Use para recuperar decisões, planos e anotações.',
+            'Busca semântica + palavras-chave nas notas/documentos do usuário e nas aulas. Use para recuperar decisões, planos e anotações mesmo quando o termo exato não foi usado.',
           parameters: {
             type: 'object',
             properties: {
@@ -1894,6 +1896,34 @@ export class AiToolsService {
 
   private async searchDocuments(tenantId: string, query: string): Promise<ToolExecution> {
     const asOf = new Date().toISOString();
+    // RAG híbrido (vetor + textual) com fallback total para o textual.
+    if (this.rag) {
+      try {
+        const { hits, mode } = await this.rag.searchDocuments(tenantId, query, 8);
+        if (hits.length) {
+          return {
+            result: {
+              documents: hits.map((hit) => ({
+                title: hit.title,
+                tags: hit.tags,
+                body: hit.text.slice(0, 2000),
+                origin: hit.source,
+                score: hit.score,
+              })),
+              searchMode: mode,
+              asOf,
+            },
+            citation: {
+              tool: 'search_documents',
+              source: mode === 'hybrid' ? 'Notas do usuário + aulas (busca semântica)' : 'Notas do usuário',
+              asOf,
+            },
+          };
+        }
+      } catch {
+        // cai para o textual abaixo
+      }
+    }
     const documents = await this.documents.search(tenantId, query);
     return {
       result: {

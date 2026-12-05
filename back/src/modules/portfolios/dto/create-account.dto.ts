@@ -12,4 +12,8 @@ export class CreateAccountDto {
   @IsOptional()
   @IsString()
   type?: string;
+
+  @IsOptional()
+  @IsString()
+  currency?: string;
 }

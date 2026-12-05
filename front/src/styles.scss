@@ -1089,3 +1089,15 @@ a:hover { text-decoration: underline; }
   color: #04110a;
   font-weight: 700;
 }
+
+/* Banking x carteira + importação CEI/B3 (telas tocadas, 360px) */
+@media (max-width: 480px) {
+  .insights-head > div:last-child { display: flex; flex-direction: column; width: 100%; }
+  .insights-head .btn { width: 100%; }
+  .row .btn { width: 100%; }
+  .cat-row { grid-template-columns: 1fr; }
+}
+
+/* Botões e badges de conciliação: alvos de toque e quebra segura */
+.row .badge { white-space: nowrap; }
+.row .btn { flex-shrink: 0; }

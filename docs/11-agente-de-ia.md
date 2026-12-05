@@ -40,7 +40,7 @@ Catálogo (OpenAI-compatible, um adaptador resolve a maioria):
 | `project_runway` | meses que o patrimônio sustenta a despesa | Carteira do usuário |
 | `project_income` | valor futuro com aportes | Cálculo determinístico |
 | `check_rebalance` | desvio vs. meta | Carteira do usuário |
-| `search_documents` | busca nas notas do usuário | Notas do usuário |
+| `search_documents` | busca semântica + palavras-chave nas notas e aulas | Notas do usuário + aulas |
 | `create_note` | salva anotação no Diário | Diário do usuário |
 | `get_stock_outlook` | leitura técnica de qualquer ticker (tendência, RSI, níveis, ganho/risco) | brapi/CoinGecko/Yahoo |
 | `track_symbol` | cadastra o papel na watchlist de Descobertas (nota completada com números reais) | Watchlist |
@@ -53,6 +53,23 @@ Catálogo (OpenAI-compatible, um adaptador resolve a maioria):
 | `fetch_page` | lê o texto de página pública (anti-SSRF, 12k chars) | Página citada |
 
 Números nunca vêm do modelo: toda tool é código determinístico no servidor, e a resposta cita **fonte + data**.
+
+## RAG com embeddings (documentos + memórias + aulas)
+
+- Tabela `Embedding` (SQLite): uma linha por origem `(tenantId, source, refId)` com o
+  vetor em JSON; `source` = `document` | `memory` | `lesson`.
+- `search_documents` usa **busca híbrida**: vetor (cosseno em código) + textual, e cai
+  para o textual puro quando não há embeddings ou o vetor falha (`searchMode` no resultado).
+- Por padrão o embedding é **local determinístico** (hash de tokens, dim 256, zero custo,
+  zero quota). Com `AI_EMBEDDINGS_MODE=provider`, usa o endpoint `/embeddings` do provedor
+  já configurado do tenant (`AI_EMBEDDING_MODEL`, padrão `text-embedding-3-small`), com
+  fallback automático para o local em qualquer falha.
+- Aulas (`lessons.content.ts`) são estáticas e têm os vetores calculados em memória —
+  não ocupam linhas por tenant.
+- Novas notas/memoórias são indexadas na escrita (best-effort); remoções apagam o vetor.
+- Reindex total: `npm run rag:reindex` (dentro de `back/`).
+- Testes: `embeddings.util.spec.ts` (determinismo, separação de tópicos) e
+  `rag.service.spec.ts` (híbrido, fallback textual, query vazia) — tudo com mocks, sem custo.
 
 ## Memória do agente
 
@@ -154,6 +171,8 @@ OPENCODE_BASE_URL=https://opencode.ai/zen/go/v1
 AI_ENCRYPTION_KEY=
 AI_MAX_TOKENS_PER_REQUEST=4096
 AI_MONTHLY_TOKEN_QUOTA=200000
+AI_EMBEDDINGS_MODE=local
+AI_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
 ## Simulações: prompts por classe de ativo

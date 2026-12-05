@@ -57,6 +57,27 @@ export class BankingController {
     return this.banking.reconciliation(tenantId);
   }
 
+  @Get('reconciliation/suggestions')
+  suggestions(@TenantId() tenantId: string, @Query('limit') limit?: string) {
+    return this.banking.suggestions(tenantId, limit ? Number(limit) : 100);
+  }
+
+  @Post('reconciliation/confirm')
+  confirm(
+    @TenantId() tenantId: string,
+    @Body() body: { bankTransactionId?: string; portfolioTransactionId?: string },
+  ) {
+    if (!body?.bankTransactionId || !body?.portfolioTransactionId) {
+      throw new BadRequestException('Informe bankTransactionId e portfolioTransactionId.');
+    }
+    return this.banking.confirm(tenantId, body.bankTransactionId, body.portfolioTransactionId);
+  }
+
+  @Get('divergences')
+  divergences(@TenantId() tenantId: string, @Query('days') days?: string) {
+    return this.banking.divergences(tenantId, days ? Number(days) : 90);
+  }
+
   @Post('reconciliation/:id/unlink')
   unreconcile(@TenantId() tenantId: string, @Param('id') id: string) {
     return this.banking.unreconcile(tenantId, id);

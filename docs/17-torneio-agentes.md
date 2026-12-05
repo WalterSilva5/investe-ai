@@ -151,6 +151,7 @@ também de hora em hora), com no mínimo 20 liquidações por agente elegível. 
 | DELETE | `/prediction/agents/:id` | aposenta |
 | POST | `/prediction/agents/run` | roda um ciclo (opcional `agentId`) |
 | POST | `/prediction/agents/evolve` | roda a evolução agora |
+| POST | `/prediction/agents/:id/export` | exporta a estratégia como perfil em `/app/prompts` |
 | GET | `/prediction/tournament/session` | busca ativa e última busca |
 | POST | `/prediction/tournament/start` | inicia busca (`durationMin` 1–240, `autoLoop`, `maxGenerations`) |
 | POST | `/prediction/tournament/stop` | para a busca ativa |
@@ -175,6 +176,17 @@ também de hora em hora), com no mínimo 20 liquidações por agente elegível. 
   aposentadas ficam ocultas por padrão e há o filtro **Mostrar aposentadas**.
 - **Detalhe**: como a estratégia decide, evolução do saldo, resumo, posições, operações recentes e
   decisões da IA.
+
+## Exportar como perfil (laboratório → agente)
+
+O botão **Exportar como perfil** (na melhor estratégia e no detalhe) chama
+`POST /prediction/agents/:id/export` e cria/atualiza um perfil `lab-*` em
+`/app/prompts` com a tese (prompt), a config e o resultado simulado da estratégia
+(pontuação, ROI, calibração, encerradas). A exportação entra como **candidato** —
+nunca ativa sozinho: avaliação e ativação continuam manuais na tela de prompts
+(`?profile=lab-*` abre o perfil direto). Reexportar a mesma estratégia atualiza o
+mesmo candidato em vez de duplicar. Links cruzados: lab → prompts (botão e faixa
+"Como usar de verdade") e prompts → lab (cabeçalho da página).
 
 Tudo rotulado **SIMULADO**; nenhuma ordem real é enviada.
 

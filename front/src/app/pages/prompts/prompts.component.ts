@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { CardModule } from 'primeng/card';
@@ -94,6 +95,7 @@ interface SimBest {
   selector: 'app-prompts',
   imports: [
     FormsModule,
+    RouterModule,
     DatePipe,
     CardModule,
     ButtonModule,
@@ -112,6 +114,8 @@ interface SimBest {
     <p class="page-sub">
       Prompts versionados no banco: a versão <strong>ativa</strong> é a usada no chat. Um candidato só deve
       virar ativo depois de rodar a avaliação (conjunto dourado de perguntas) e comparar com o baseline.
+      Estratégias vencedoras do <a [routerLink]="['/app/prediction/agents']">laboratório</a> entram aqui
+      como perfil <code>lab-*</code> (candidato, sem ativar sozinho).
     </p>
 
     <div class="toolbar">
@@ -367,6 +371,7 @@ export class PromptsComponent {
   private readonly api = inject(ApiService);
   private readonly confirm = inject(ConfirmationService);
   private readonly toast = inject(MessageService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly rows = signal<PromptRow[]>([]);
   readonly profileOptions = signal<Array<{ label: string; value: string }>>([]);
@@ -385,6 +390,9 @@ export class PromptsComponent {
   notes = '';
 
   constructor() {
+    // Exportação do laboratório navega para cá com ?profile=lab-*.
+    const wanted = this.route.snapshot.queryParamMap.get('profile');
+    if (wanted) this.profileId = wanted;
     this.loadProfiles();
     this.load();
     this.loadSim();

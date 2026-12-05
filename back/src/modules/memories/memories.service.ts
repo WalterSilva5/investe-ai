@@ -1,10 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RagService } from '../rag/rag.service';
 import { CreateMemoryDto } from './dto/create-memory.dto';
 
 @Injectable()
 export class MemoriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly rag?: RagService,
+  ) {}
 
   list(tenantId: string) {
     return this.prisma.memory.findMany({
@@ -14,8 +18,8 @@ export class MemoriesService {
     });
   }
 
-  create(tenantId: string, dto: CreateMemoryDto) {
-    return this.prisma.memory.create({
+  async create(tenantId: string, dto: CreateMemoryDto) {
+    const created = await this.prisma.memory.create({
       data: {
         tenantId,
         content: dto.content,
@@ -24,12 +28,15 @@ export class MemoriesService {
         importance: dto.importance ?? 5,
       },
     });
+    void this.rag?.indexMemory(tenantId, created.id, created.content);
+    return created;
   }
 
   async remove(tenantId: string, id: string) {
     const memory = await this.prisma.memory.findFirst({ where: { id, tenantId } });
     if (!memory) throw new NotFoundException('Memória não encontrada.');
     await this.prisma.memory.delete({ where: { id } });
+    void this.rag?.removeFor(tenantId, 'memory', id);
     return { ok: true };
   }
 

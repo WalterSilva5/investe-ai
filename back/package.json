@@ -18,7 +18,8 @@
     "seed": "ts-node prisma/seed.ts",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "test:cov": "jest --coverage",
+    "rag:reindex": "ts-node scripts/reindex-embeddings.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

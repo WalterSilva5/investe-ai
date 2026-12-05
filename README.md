@@ -39,8 +39,9 @@ caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 
 - **Multi-tenant** com papéis (`OWNER/ADMIN/MEMBER/VIEWER`) e isolamento testado.
 - **Empresas (PJ):** crie e vincule empresas à mesma conta; gerencie PF e PJ trocando de workspace (cada um com carteira e extratos próprios).
-- **Auth:** e-mail/senha (Argon2), Google OAuth, JWT + refresh rotativo, **2FA (TOTP)**, troca e reset de senha.
-- **Admin** (`ADMIN_EMAILS`): visão geral, usuários e uso de IA.
+- **Auth:** e-mail/senha (Argon2), Google OAuth, JWT + refresh rotativo, **2FA (TOTP)**, troca e reset de senha, **verificação de e-mail (aviso suave)** e **aceite de Termos/Privacidade (v1.0)** no registro.
+- **Beta fechado:** convites por e-mail com papel (`/invites`, telas em `/app/settings`), aceite vinculado ao e-mail convidado, isolamento por tenant.
+- **Admin** (`ADMIN_EMAILS`): visão geral, usuários, uso de IA, backups (listar/baixar/restaurar) e auditoria.
 - **Hardening:** Helmet, rate limit global e no login/registro, CORS configurável, chaves criptografadas.
 
 ### Investimentos
@@ -259,8 +260,8 @@ wsi-invest-ai/
 | Script | O que faz |
 |---|---|
 | `scripts/up.sh` | Sobe API + front (SQLite, sem Docker) |
-| `scripts/backup.sh` | Backup do SQLite `dev.db` (retém 7 dias) |
-| `scripts/restore.sh` | Restaura a partir de um `.db` |
+| `scripts/backup.sh` | Backup do SQLite `dev.db` (retém 7 dias; também roda no cron diário 2h da API) |
+| `scripts/restore.sh` | Restaura a partir de um `.db` (mesma operação do `POST /backup/restore` na tela Admin) |
 | `scripts/build-tauri.sh` | Prepara o app nativo (Angular + lite + template + CLI) |
 | `scripts/wsi-invest-ai-desktop.sh` | Abre a janela nativa Tauri |
 

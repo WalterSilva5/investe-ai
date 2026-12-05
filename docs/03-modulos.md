@@ -4,7 +4,7 @@
 
 | Módulo | Responsabilidade | Endpoints principais | Depende de | Status |
 |---|---|---|---|---|
-| `health` | Healthcheck e readiness | `GET /health` | — | a criar |
+| `health` | Healthcheck e readiness (uptime, db, cron, uso IA do dia) | `GET /health` | — | ✅ implementado |
 | `auth` | Login, refresh, Google OAuth, verificação, reset | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/google` | users, tenants | a criar |
 | `users` | Perfil, preferências, consentimento | `GET/PATCH /users/me` | auth | a criar |
 | `tenants` | Tenant pessoal, membros, papéis | `GET /tenants`, `/tenants/:id/members` | auth | a criar |
@@ -20,7 +20,7 @@
 | `reports` | PDF/CSV | `POST /reports/monthly` | portfolios | a criar |
 | `alerts` | Regras e eventos | `GET/POST /alerts` | market-data | a criar |
 | `import` | CSV/OFX | `POST /import/csv` | transactions | a criar |
-| `audit` | Trilha de auditoria | `GET /audit` | — | a criar |
+| `audit` | Trilha de auditoria (leitura por tenant + tela no Admin) | `GET /audit` | — | ✅ implementado |
 | `admin` | Usuários, tenants, uso (local) | `GET /admin/users`, `/admin/usage` | auth | a criar |
 
 ### Convenções
@@ -82,7 +82,7 @@
 | `portfolios` | ✅ CRUD, contas, posições, alocação e resumo |
 | `transactions` | ✅ criação/exclusão + recálculo de posição |
 | `market-data` | ✅ macro BCB + cotações (brapi/CoinGecko) + câmbio (AwesomeAPI) + ouro (gold-api) |
-| `scheduler` | ✅ cron de cotações + alertas (dias úteis 18h) |
+| `scheduler` | ✅ cron de cotações + alertas (dias úteis 18h) + backup diário (2h) |
 | `fixed-income` | ✅ simulação e comparação (IR/isenção) |
 | `ai-provider` | ✅ registry, credenciais criptografadas, teste/modelos |
 | `ai` | ✅ chat com tools (carteira/macro/renda fixa/notas/memória/runway/projeção/rebalance), streaming (SSE), citações, passos, quota mensal, histórico, uso e auditoria |
@@ -91,14 +91,14 @@
 | `opportunities` | ✅ radar de narrativas (atenção, hype risk, estágio do ciclo, riscos e regras de saída) |
 | `business` | ✅ perfil profissional + geração de ideias de negócio com fit, passos e validação |
 | `tenants` | ✅ lista + criação de workspaces (empresa/PJ com CNPJ) vinculados à mesma conta |
-| `audit` | 🟡 gravação de eventos de IA; tela depois |
+| `audit` | ✅ leitura por tenant (`GET /audit` com filtro data/tipo + paginação) + tela no Admin |
+| `backup` | ✅ cron diário 2h + `GET /backup/list`, `POST /backup/run`, `POST /backup/restore`, `GET /backup/download` + tela no Admin (mesmo formato de `scripts/backup.sh`/`restore.sh`, retenção 7 dias) |
 | `analysis` | ✅ runway, projeção e rebalanceamento |
 | `alerts` | ✅ CRUD + avaliação (alocação máxima e macro) |
 | `reports` | ✅ Relatório da carteira em CSV e PDF |
 | `import` | ✅ CSV de transações (validação + recálculo de posição) |
 | `documents` | ✅ Notas + busca textual + tool `search_documents` |
 | `memories` | ✅ Memória do agente + tools `remember`/`search_memory` |
-| `admin` | ✅ Visão geral, usuários e uso de IA (ADMIN_EMAILS) |
-| `backup` | ✅ `scripts/backup.sh` e `scripts/restore.sh` |
+| `admin` | ✅ Visão geral, usuários, uso de IA, backups e auditoria (ADMIN_EMAILS) |
 | `security` | ✅ Helmet, rate limit, CORS, 2FA (TOTP), troca e reset de senha |
 

@@ -16,12 +16,17 @@ import { LearningComponent } from './pages/learning/learning.component';
 import { LoginComponent } from './pages/login/login.component';
 import { ForgotPasswordComponent } from './pages/forgot-password/forgot-password.component';
 import { SecurityComponent } from './pages/security/security.component';
+import { TermsComponent } from './pages/terms/terms.component';
+import { PrivacyComponent } from './pages/privacy/privacy.component';
+import { VerifyEmailComponent } from './pages/verify-email/verify-email.component';
+import { VerifyInviteComponent } from './pages/verify-invite/verify-invite.component';
 import { MemoriesComponent } from './pages/memories/memories.component';
 import { NotesComponent } from './pages/notes/notes.component';
 import { OpportunitiesComponent } from './pages/opportunities/opportunities.component';
 import { PaperComponent } from './pages/paper/paper.component';
 import { TeachComponent } from './pages/teach/teach.component';
 import { OverviewComponent } from './pages/overview/overview.component';
+import { OnboardingComponent } from './pages/onboarding/onboarding.component';
 import { PortfolioComponent } from './pages/portfolio/portfolio.component';
 import { PromptsComponent } from './pages/prompts/prompts.component';
 import { SeerComponent } from './pages/seer/seer.component';
@@ -34,6 +39,10 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'forgot', component: ForgotPasswordComponent },
   { path: 'reset', component: ForgotPasswordComponent },
+  { path: 'terms', component: TermsComponent },
+  { path: 'privacy', component: PrivacyComponent },
+  { path: 'verify-email', component: VerifyEmailComponent },
+  { path: 'verify-invite', component: VerifyInviteComponent },
   {
     path: 'app',
     component: ShellComponent,
@@ -65,6 +74,8 @@ export const routes: Routes = [
       { path: 'discovery', component: DiscoveryComponent },
       { path: 'banking', component: BankingComponent },
       { path: 'finance', component: FinanceComponent },
+      { path: 'onboarding', component: OnboardingComponent, data: { mode: 'wizard' } },
+      { path: 'profile', component: OnboardingComponent, data: { mode: 'edit' } },
       { path: 'whatif', component: WhatIfComponent },
       { path: 'daily', component: DailyComponent },
       { path: 'analysis', component: AnalysisComponent },

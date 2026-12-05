@@ -3,6 +3,7 @@ import { AssetType, TransactionType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { ImportTransactionsDto } from './dto/import-transactions.dto';
+import { parseBrokerageText } from '../banking/brokerage-parse';
 
 const ASSET_TYPES = new Set(Object.values(AssetType));
 const TX_TYPES = new Set(Object.values(TransactionType));
@@ -114,6 +115,82 @@ export class ImportService {
     return { imported, errors, status };
   }
 
+  /**
+   * Importação de corretora (passo 1 seguro): arquivo CEI/B3 exportado pelo
+   * investidor — nenhuma senha ou credencial de corretora é pedida ou salva.
+   * Cria ativos + transações de compra/venda na carteira e registra um
+   * ImportJob com o resumo (sem persistir o conteúdo bruto).
+   */
+  async importBrokerage(tenantId: string, portfolioId: string, buffer: Buffer, filename: string) {
+    const portfolio = await this.prisma.portfolio.findFirst({
+      where: { id: portfolioId, tenantId },
+    });
+    if (!portfolio) throw new NotFoundException('Carteira não encontrada.');
+
+    const text = this.decodeText(buffer);
+    const parsed = parseBrokerageText(text);
+    if (!parsed.rows.length) {
+      throw new BadRequestException(
+        `Nenhuma negociação válida em ${filename}. Confira se é o extrato CEI/B3 em CSV (delimitado por ; ou ,).` +
+          (parsed.errors.length ? ` Ex.: linha ${parsed.errors[0].line}: ${parsed.errors[0].error}.` : ''),
+      );
+    }
+
+    const affectedAssets = new Set<string>();
+    let imported = 0;
+    const errors: Array<{ line: number; error: string }> = [...parsed.errors];
+
+    for (const row of parsed.rows) {
+      try {
+        const symbol = row.symbol.toUpperCase();
+        // Heurística B3: FIIs terminam em 11; resto assume ação.
+        const assetType: AssetType = symbol.endsWith('11') ? 'FII' : 'STOCK';
+        const asset = await this.prisma.asset.upsert({
+          where: { symbol_type: { symbol, type: assetType } },
+          create: { symbol, name: symbol, type: assetType },
+          update: {},
+        });
+        await this.prisma.transaction.create({
+          data: {
+            portfolioId: portfolio.id,
+            assetId: asset.id,
+            type: (row.side === 'BUY' ? 'BUY' : 'SELL') as TransactionType,
+            quantity: row.quantity,
+            price: Math.round(row.price * 100) / 100,
+            fees: row.fees,
+            date: row.date,
+            notes: row.notes,
+          },
+        });
+        affectedAssets.add(asset.id);
+        imported += 1;
+      } catch (error) {
+        errors.push({ line: 0, error: error instanceof Error ? error.message : 'erro desconhecido' });
+      }
+    }
+
+    for (const assetId of affectedAssets) {
+      await this.transactions.recomputePosition(portfolio.id, assetId);
+    }
+
+    const status = errors.length ? (imported ? 'PARTIAL' : 'FAILED') : 'DONE';
+    await this.prisma.importJob.create({
+      data: {
+        tenantId,
+        status,
+        filename: filename.slice(0, 255),
+        result: { imported, errors: errors.slice(0, 50), kind: parsed.kind } as never,
+      },
+    });
+
+    return { imported, errors: errors.slice(0, 50), status, kind: parsed.kind };
+  }
+
+  private decodeText(buffer: Buffer): string {
+    const utf8 = buffer.toString('utf8');
+    if (utf8.includes('�')) return buffer.toString('latin1');
+    return utf8;
+  }
   private parseLine(line: string): string[] {
     const out: string[] = [];
     let current = '';
