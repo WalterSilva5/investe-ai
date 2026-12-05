@@ -111,53 +111,6 @@ const AUDIT_TAKE = 20;
       </div>
 
       <section class="section">
-        <h2>Backup do banco</h2>
-        <p class="muted small">
-          Automático todo dia às 2h (retenção de 7 dias). Restaurar troca o banco atual —
-          reinicie a API em seguida.
-        </p>
-        @if (backupMsg()) {
-          <div class="alert ok">{{ backupMsg() }}</div>
-        }
-        @if (backupError()) {
-          <div class="alert error">{{ backupError() }}</div>
-        }
-        <div style="display:flex;gap:8px;margin:10px 0">
-          <button class="btn" (click)="loadBackups()" [disabled]="backupBusy()">Atualizar</button>
-          <button class="btn" (click)="runBackup()" [disabled]="backupBusy()">
-            {{ backupBusy() ? 'Aguarde…' : 'Fazer backup agora' }}
-          </button>
-        </div>
-        <div class="card" style="padding:0;overflow:auto">
-          <table style="width:100%;border-collapse:collapse;font-size:13px">
-            <thead>
-              <tr style="text-align:left;background:#f9fafb">
-                <th style="padding:10px 12px">Arquivo</th>
-                <th style="padding:10px 12px">Criado em</th>
-                <th style="padding:10px 12px">Tamanho</th>
-                <th style="padding:10px 12px">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (b of backups(); track b.file) {
-                <tr style="border-top:1px solid var(--border)">
-                  <td style="padding:9px 12px">{{ b.file }}</td>
-                  <td style="padding:9px 12px">{{ b.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
-                  <td style="padding:9px 12px">{{ formatSize(b.sizeBytes) }}</td>
-                  <td style="padding:9px 12px;white-space:nowrap">
-                    <button class="btn small" (click)="downloadBackup(b.file)">Baixar</button>
-                    <button class="btn small danger" (click)="restoreBackup(b.file)">Restaurar</button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="4" style="padding:12px" class="muted">Nenhum backup ainda.</td></tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="section">
         <h2>Auditoria</h2>
         <p class="muted small">Eventos do workspace atual (mais recentes primeiro).</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
@@ -294,6 +247,53 @@ const AUDIT_TAKE = 20;
     } @else if (!error()) {
       <p class="muted">Carregando…</p>
     }
+
+    <section class="section">
+      <h2>Backup do banco</h2>
+      <p class="muted small">
+        Automático todo dia às 2h (retenção de 7 dias). Restaurar troca o banco atual —
+        reinicie a API em seguida.
+      </p>
+      @if (backupMsg()) {
+        <div class="alert ok">{{ backupMsg() }}</div>
+      }
+      @if (backupError()) {
+        <div class="alert error">{{ backupError() }}</div>
+      }
+      <div style="display:flex;gap:8px;margin:10px 0">
+        <button class="btn" (click)="loadBackups()" [disabled]="backupBusy()">Atualizar</button>
+        <button class="btn" (click)="runBackup()" [disabled]="backupBusy()">
+          {{ backupBusy() ? 'Aguarde…' : 'Fazer backup agora' }}
+        </button>
+      </div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="text-align:left;background:#f9fafb">
+              <th style="padding:10px 12px">Arquivo</th>
+              <th style="padding:10px 12px">Criado em</th>
+              <th style="padding:10px 12px">Tamanho</th>
+              <th style="padding:10px 12px">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of backups(); track b.file) {
+              <tr style="border-top:1px solid var(--border)">
+                <td style="padding:9px 12px">{{ b.file }}</td>
+                <td style="padding:9px 12px">{{ b.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td style="padding:9px 12px">{{ formatSize(b.sizeBytes) }}</td>
+                <td style="padding:9px 12px;white-space:nowrap">
+                  <button class="btn small" (click)="downloadBackup(b.file)">Baixar</button>
+                  <button class="btn small danger" (click)="restoreBackup(b.file)">Restaurar</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" style="padding:12px" class="muted">Nenhum backup ainda.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
   `,
 })
 export class AdminComponent {

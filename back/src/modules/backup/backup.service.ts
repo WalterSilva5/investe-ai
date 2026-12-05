@@ -62,7 +62,13 @@ export class BackupService {
 
   backupDir(): string {
     if (process.env.BACKUP_DIR) return resolve(process.env.BACKUP_DIR);
-    return resolve(dirname(this.dbPath()), '..', '..', 'backups');
+    const db = this.dbPath();
+    if (isAbsolute(db)) {
+      const cwd = resolve(process.cwd());
+      // Sidecar Tauri: banco absoluto fora do repo (~/.config/...) → backups ao lado do banco.
+      if (!db.startsWith(cwd)) return join(dirname(db), 'backups');
+    }
+    return resolve(dirname(db), '..', '..', 'backups');
   }
 
   list(): BackupFileInfo[] {

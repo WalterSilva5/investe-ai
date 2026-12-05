@@ -1,14 +1,14 @@
 import { Body, Controller, Get, Post, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
-import { AdminGuard } from '../admin/admin.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { BackupGuard } from './backup.guard';
 import { BackupService } from './backup.service';
 import { RestoreBackupDto } from './dto/restore-backup.dto';
 
 @ApiTags('backup')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, AdminGuard)
+@UseGuards(JwtAuthGuard, BackupGuard)
 @Controller('backup')
 export class BackupController {
   constructor(private readonly backup: BackupService) {}
