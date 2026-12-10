@@ -53,7 +53,7 @@ caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 - **Câmbio e ouro:** USD/BRL, EUR/BRL, GBP/BRL (AwesomeAPI) e ouro (gold-api) com conversão para BRL.
 - **Análise:** runway, projeção de patrimônio e rebalanceamento.
 - **Tracking de ações:** gráfico único (preço, MM20/MM50, suportes/resistências), RSI, volatilidade, resumo com perspectiva e ganho/risco.
-- **Vidente de dicas:** análise geral — varre o universo, identifica o padrão atual de cada papel e ranqueia pelo histórico desse padrão (acerto e retorno em 10/20 pregões), com comparação entre padrões.
+- **Analista de dicas:** análise geral — varre o universo, identifica o padrão atual de cada papel e ranqueia pelo histórico desse padrão (acerto e retorno em 10/20 pregões), com comparação entre padrões.
 - **Aprendizado:** registra os sinais que o app gera, mede o acerto depois de ~14 dias e calibra o score pelas regras que mais acertam.
 - **Descobertas:** varre um universo curado (B3, EUA e cripto), pontua técnica + ganho/risco + histórico do padrão e mantém a watchlist (cron semanal + manual).
 - **Alertas** de alocação e macro.
@@ -78,7 +78,7 @@ caixa e plano de ação priorizado (cron dias úteis 8h10 gera e notifica):
 - **Swarm**: segunda-feira roda o ciclo para **todos os perfis em paralelo** (cada agente cuidando do próprio prompt), com relatório único.
 - **Análise de imagens no chat**: anexo/paste de imagem; modelo com visão nativa enxerga direto, sem visão usa duas etapas (`AI_VISION_MODEL`) ou OCR local (tesseract) — degrada com elegância.
 - **Assistente financeiro**: página **Finanças** cadastra caixa pessoal e da empresa (saldo, reserva, receitas/despesas). O contexto de caixa entra no system prompt de TODA conversa e a ferramenta `get_cash_position` dá detalhes — dicas de aporte passam a respeitar o que existe de caixa (nunca acima do disponível, reserva antes de risco, capital de giro da empresa preservado).
-- **Rotina diária** (`/app/daily`): o desk do dia em uma tela — panorama (índices/cripto com variação), oportunidades pela régua do app (Vidente + Radar contrário, com ganho/risco), riscos da carteira (concentração, estresse −30%, correlação dominante), caixa e **plano do dia acionável** (checklist com prioridade e destino no app). Cron dias úteis 8h10 gera sozinho, salva como documento e notifica.
+- **Rotina diária** (`/app/daily`): o desk do dia em uma tela — panorama (índices/cripto com variação), oportunidades pela régua do app (Analista + Radar contrário, com ganho/risco), riscos da carteira (concentração, estresse −30%, correlação dominante), caixa e **plano do dia acionável** (checklist com prioridade e destino no app). Cron dias úteis 8h10 gera sozinho, salva como documento e notifica.
 - **Ferramentas de análise combinada no chat**: `compare_assets` (X ou Y, mesma régua), `correlation` (diversificação real), `portfolio_backtest` ("e se eu tivesse investido X%…"), e escritura financeira pelo chat (`add_finance_entry`, `update_cash`).
 - **Simulações de prompt por classe**: backtest (`/prompts/sim/*`) mede qual instrução prevê melhor a direção futura por classe de ativo (banco, commodity, tech…) e a vencedora entra no chat automaticamente.
 - **Módulo de ensino**: 57 aulas em 11 trilhas (fundamentos, renda fixa, ações, FIIs/fundos, análise técnica avançada, macro e cenário, risco, psicologia, cripto, internacional, **day trade & viver de trading**) — cada aula com nível, tempo estimado, objetivos, 5–6 seções de teoria densa, exemplo ao vivo com dados reais, exercício corrigido na hora, takeaways e navegação anterior/próxima; progresso por trilha, barra de % e botão "continuar de onde parou".
@@ -180,9 +180,9 @@ sem push automático).
 |---|---|
 | ![Diário](docs/prints/05-diario.jpeg) | ![Radar](docs/prints/06-radar.jpeg) |
 
-| Tracking de ações | Vidente de dicas |
+| Tracking de ações | Analista de dicas |
 |---|---|
-| ![Tracking](docs/prints/07-tracking.jpeg) | ![Vidente](docs/prints/08-vidente.jpeg) |
+| ![Tracking](docs/prints/07-tracking.jpeg) | ![Analista](docs/prints/08-vidente.jpeg) |
 
 | Resumo e perspectiva (tracking) | Descobertas |
 |---|---|

@@ -261,7 +261,7 @@ export class QuotesService {
     return { signal, headline: headline + patternNote, trigger, invalidation };  }
 
   /**
-   * "Vidente de dicas" geral: varre o universo, pega o padrão que cada papel
+   * "Analista de dicas" geral: varre o universo, pega o padrão que cada papel
    * vive agora e ranqueia pelo histórico desse padrão (acerto + retorno),
    * ajustado pelo veredito atual. Não é previsão.
    */
@@ -315,7 +315,7 @@ export class QuotesService {
   }
 
   /**
-   * "Vidente de dicas": backtest do padrão no histórico do próprio papel.
+   * "Analista de dicas": backtest do padrão no histórico do próprio papel.
    * Mede quantas vezes o setup funcionou e o retorno em +5/+10/+20 barras.
    * Não prevê preço — apenas descreve o passado.
    */

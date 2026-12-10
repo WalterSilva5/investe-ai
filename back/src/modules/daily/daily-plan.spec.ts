@@ -18,7 +18,7 @@ describe('buildDailyPlan (plano do dia)', () => {
 
   it('oportunidade com ratio >= 1,5 vira item de observação (alta)', () => {
     const items = buildDailyPlan({
-      opportunities: [{ symbol: 'PETR4', ratio: 2.1, winRate10: 62, source: 'Vidente (padrão teste de suporte)' }],
+      opportunities: [{ symbol: 'PETR4', ratio: 2.1, winRate10: 62, source: 'Analista (padrão teste de suporte)' }],
       risks: null,
       cash: baseCash,
       macro: baseMacro,
@@ -32,7 +32,7 @@ describe('buildDailyPlan (plano do dia)', () => {
 
   it('oportunidade com ratio ruim NÃO entra no plano', () => {
     const items = buildDailyPlan({
-      opportunities: [{ symbol: 'VALE3', ratio: 0.4, source: 'Vidente' }],
+      opportunities: [{ symbol: 'VALE3', ratio: 0.4, source: 'Analista' }],
       risks: null,
       cash: baseCash,
       macro: baseMacro,
@@ -124,7 +124,7 @@ describe('buildDailyPlan (plano do dia)', () => {
 
   it('prioridades ordenam: alta antes de média antes de baixa', () => {
     const items = buildDailyPlan({
-      opportunities: [{ symbol: 'PETR4', ratio: 2, source: 'Vidente' }],
+      opportunities: [{ symbol: 'PETR4', ratio: 2, source: 'Analista' }],
       risks: { topSymbol: 'X', topWeightPct: 28, stressLossBrl: 1, stressLossPct: 30, correlatedPair: null },
       cash: { ...baseCash, runwayMonths: 3 },
       macro: baseMacro,

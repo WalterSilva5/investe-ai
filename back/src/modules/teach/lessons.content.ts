@@ -3130,7 +3130,7 @@ export const TRACK_META: Record<string, TrackMeta> = {
     label: 'Fundamentos do mercado',
     tagline: 'A base: gráfico, tendência, risco/retorno',
     description:
-      'O ponto de partida obrigatório. Aqui você aprende a ler um gráfico sem se enganar com a janela, identificar tendência com médias, usar RSI como contexto (nunca como gatilho isolado), calcular ganho/risco antes de qualquer decisão e entender ciclos e diversificação. Quem domina esta trilha erra menos nas outras — é o vocabulário comum do app (Tracking, Radar, Vidente).',
+      'O ponto de partida obrigatório. Aqui você aprende a ler um gráfico sem se enganar com a janela, identificar tendência com médias, usar RSI como contexto (nunca como gatilho isolado), calcular ganho/risco antes de qualquer decisão e entender ciclos e diversificação. Quem domina esta trilha erra menos nas outras — é o vocabulário comum do app (Tracking, Radar, Analista).',
     goals: ['Ler tendência, RSI e níveis no Tracking', 'Calcular ganho/risco antes de decidir', 'Entender ciclos e diversificação real'],
     order: 1,
   },

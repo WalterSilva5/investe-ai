@@ -6,9 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
+  Res,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Response } from 'express';
 import { TenantId } from '../../common/decorators/tenant-id.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TenantGuard } from '../../common/guards/tenant.guard';
@@ -30,6 +34,38 @@ export class AgentsController {
   @Get()
   overview(@TenantId() tenantId: string) {
     return this.agents.overview(tenantId);
+  }
+
+  /** Exporta o ranking do laboratório (CSV ou JSON). */
+  @Get('export/ranking')
+  async exportRanking(
+    @TenantId() tenantId: string,
+    @Query('format') format: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const file = await this.agents.exportRanking(tenantId, format);
+    res.set({
+      'Content-Type': file.mime,
+      'Content-Disposition': `attachment; filename="${file.filename}"`,
+    });
+    return new StreamableFile(Buffer.from(file.content, 'utf8'));
+  }
+
+  /** Exporta uma estratégia com os dados de análise (CSV por seção ou JSON). */
+  @Get(':id/export-data')
+  async exportAgentData(
+    @TenantId() tenantId: string,
+    @Param('id') id: string,
+    @Query('section') section: string,
+    @Query('format') format: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const file = await this.agents.exportAgentData(tenantId, id, section, format);
+    res.set({
+      'Content-Type': file.mime,
+      'Content-Disposition': `attachment; filename="${file.filename}"`,
+    });
+    return new StreamableFile(Buffer.from(file.content, 'utf8'));
   }
 
   /** Um agente com histórico de trades, curva de equity e decisões. */

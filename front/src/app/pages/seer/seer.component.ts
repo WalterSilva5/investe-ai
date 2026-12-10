@@ -43,7 +43,7 @@ interface SeerResult {
   selector: 'app-seer',
   imports: [FormsModule, RouterLink, CardModule, ButtonModule, SelectModule, TagModule, TableModule],
   template: `
-    <h1 class="page-title">Vidente de dicas</h1>
+    <h1 class="page-title">Analista de dicas</h1>
     <p class="page-sub">
       Análise geral de oportunidades: o app varre o universo (B3, EUA e cripto), identifica o padrão que
       cada papel vive agora e ranqueia pelo <strong>histórico desse padrão no próprio papel</strong>. Não é

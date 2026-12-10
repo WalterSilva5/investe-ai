@@ -276,7 +276,7 @@ export class ShellComponent {
         { path: '/app/tracking', label: 'Tracking de ações', icon: 'pi-chart-bar' },
         { path: '/app/discovery', label: 'Descobertas', icon: 'pi-search' },
         { path: '/app/analysis', label: 'Análise', icon: 'pi-chart-line' },
-        { path: '/app/seer', label: 'Vidente de dicas', icon: 'pi-eye' },
+        { path: '/app/analista', label: 'Analista de dicas', icon: 'pi-eye' },
       ],
     },
     {

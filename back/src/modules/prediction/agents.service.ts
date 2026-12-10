@@ -30,6 +30,19 @@ import {
   computeRecentMetrics,
 } from './agent.ledger';
 import {
+  agentExportJson,
+  agentSummaryCsv,
+  decisionsCsv,
+  isCsvSection,
+  normalizeExportFormat,
+  normalizeExportSection,
+  rankingCsv,
+  rankingExportJson,
+  snapshotsCsv,
+  stampFilename,
+  tradesCsv,
+} from './agent-export';
+import {
   AgentConfig,
   AgentDecisionView,
   AgentDetail,
@@ -479,6 +492,63 @@ export class AgentsService {
       status: row.status,
       agentId: summary.id,
       agentName: summary.name,
+    };
+  }
+
+  /**
+   * Exporta o ranking do laboratório (todas as estratégias + campeão).
+   * CSV abre direto no Excel; JSON traz tese, config e critérios.
+   */
+  async exportRanking(tenantId: string, format: unknown) {
+    const view = await this.overview(tenantId);
+    const stamp = stampFilename();
+    if (normalizeExportFormat(format) === 'json') {
+      return {
+        filename: `lab-estrategias-ranking-${stamp}.json`,
+        mime: 'application/json; charset=utf-8',
+        content: JSON.stringify(rankingExportJson(view), null, 2),
+      };
+    }
+    return {
+      filename: `lab-estrategias-ranking-${stamp}.csv`,
+      mime: 'text/csv; charset=utf-8',
+      content: rankingCsv(view.agents),
+    };
+  }
+
+  /**
+   * Exporta uma estratégia com os dados de análise.
+   * CSV exige uma seção (`summary|trades|snapshots|decisions`); JSON aceita `all`.
+   */
+  async exportAgentData(tenantId: string, id: string, section: unknown, format: unknown) {
+    const detail = await this.detail(tenantId, id);
+    const part = normalizeExportSection(section);
+    const stamp = stampFilename();
+    const slug = slugify(detail.name).slice(0, 40) || 'estrategia';
+    if (normalizeExportFormat(format) === 'json') {
+      return {
+        filename: `lab-estrategia-${slug}-${part}-${stamp}.json`,
+        mime: 'application/json; charset=utf-8',
+        content: JSON.stringify(agentExportJson(detail, part), null, 2),
+      };
+    }
+    if (!isCsvSection(part)) {
+      throw new BadRequestException(
+        'Para CSV escolha uma seção: summary, trades, snapshots ou decisions (ou use JSON para tudo).',
+      );
+    }
+    const content =
+      part === 'trades'
+        ? tradesCsv(detail.tradeHistory)
+        : part === 'snapshots'
+          ? snapshotsCsv(detail.snapshots)
+          : part === 'decisions'
+            ? decisionsCsv(detail.decisions)
+            : agentSummaryCsv(detail);
+    return {
+      filename: `lab-estrategia-${slug}-${part}-${stamp}.csv`,
+      mime: 'text/csv; charset=utf-8',
+      content,
     };
   }
 

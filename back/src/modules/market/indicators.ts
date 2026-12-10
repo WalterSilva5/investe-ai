@@ -1,6 +1,6 @@
 /**
  * Indicadores e leitura de padrões sobre séries de fechamento.
- * Funções puras (sem I/O) para poder testar e para o "Vidente" medir,
+ * Funções puras (sem I/O) para poder testar e para o "Analista" medir,
  * no histórico do próprio papel, quantas vezes um padrão funcionou.
  * Nada aqui prevê preço: só descreve o passado.
  */

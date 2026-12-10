@@ -55,7 +55,8 @@ export const routes: Routes = [
       { path: 'business', component: BusinessComponent },
       { path: 'portfolio', component: PortfolioComponent },
       { path: 'tracking', component: TrackingComponent },
-      { path: 'seer', component: SeerComponent },
+      { path: 'analista', component: SeerComponent },
+      { path: 'seer', redirectTo: 'analista', pathMatch: 'full' },
       { path: 'learning', component: LearningComponent },
       { path: 'paper', component: PaperComponent },
       {

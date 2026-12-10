@@ -109,7 +109,7 @@ export class DailyService {
           // sem outlook agora: entra sem a relação (o plano exige ratio para destacar)
         }
         opportunities.push({
-          source: 'Vidente (padrão do papel)',
+          source: 'Analista (padrão do papel)',
           symbol: item.symbol,
           setup: item.setupLabel,
           signal: item.verdict,
@@ -119,7 +119,7 @@ export class DailyService {
         });
       }
     } catch (error) {
-      this.logger.warn(`Vidente no desk falhou: ${(error as Error).message.slice(0, 80)}`);
+      this.logger.warn(`Analista no desk falhou: ${(error as Error).message.slice(0, 80)}`);
     }
     try {
       const contrarian = (await this.opportunities.contrarian(tenantId, 3)) as {
@@ -269,7 +269,7 @@ export class DailyService {
       macro: macroInput,
       plan,
       note:
-        'Rotina diária educacional: compõe as réguas do app (Vidente, Radar contrário, estresse, correlação, caixa) em um plano de observação e gestão. Não é recomendação de compra/venda.',
+        'Rotina diária educacional: compõe as réguas do app (Analista, Radar contrário, estresse, correlação, caixa) em um plano de observação e gestão. Não é recomendação de compra/venda.',
     };
   }
 

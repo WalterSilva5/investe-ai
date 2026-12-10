@@ -91,7 +91,7 @@ Documentação interativa: `GET /api/docs` (Swagger).
 | GET | `/market/levels?symbol=&range=` | Cotação + suportes/resistências + MM20/MM50 (brapi/CoinGecko/Yahoo) |
 | GET | `/market/indicators?symbol=&range=` | Dashboard: preço, RSI(14), médias, volatilidade, variações 1d/1s/1m/3m/1a |
 | GET | `/market/patterns?symbol=&setup=&range=` | Backtest de um padrão num ticker específico (+5/+10/+20 barras) |
-| GET | `/market/seer?range=&limit=&symbols=` | Vidente geral: varre o universo, pega o padrão atual de cada papel e ranqueia pelo histórico |
+| GET | `/market/seer?range=&limit=&symbols=` | Analista geral: varre o universo, pega o padrão atual de cada papel e ranqueia pelo histórico |
 | GET | `/market/halving` | Contexto do ciclo do BTC: dias até o próximo halving (estimado), fase e referência histórica |
 
 ## Ensino (`/teach`)
@@ -167,7 +167,7 @@ Simulação de ordens: sem dinheiro real e sem execução em corretora. O ciclo 
 | GET | `/prediction/calibration` | Calibração do modelo: Brier, gap, edge realizado vs modelado, buckets e config |
 | POST | `/prediction/tune` | Auto-ajuste manual da config (limitado: amostra ≥20, passos e tetos) |
 | GET | `/prediction/model` | Config vigente + eventos de ajuste recentes |
-| GET | `/daily` | Rotina diária: panorama, oportunidades (Vidente + Radar contrário), riscos da carteira (concentração, estresse, correlação), caixa e plano do dia (cache ~12h) |
+| GET | `/daily` | Rotina diária: panorama, oportunidades (Analista + Radar contrário), riscos da carteira (concentração, estresse, correlação), caixa e plano do dia (cache ~12h) |
 | POST | `/daily/refresh` | Recompõe a rotina diária agora |
 | GET | `/market/whatif` | Simulador (passado + cenários de futuro): valor inicial + aporte mensal + janela → valor final, lucro, ROI, anualizada (IRR), drawdown, ano a ano, comparativo CDI e cenários de futuro (12m) |
 | GET | `/market/whatif-strategy` | Simulador "seguindo o agente": análises mensais com a régua do veredito (Oportunidade compra, Evitar zera) → estratégia vs compra-e-segura vs CDI, sinais e operações |

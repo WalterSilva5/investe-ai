@@ -152,6 +152,8 @@ também de hora em hora), com no mínimo 20 liquidações por agente elegível. 
 | POST | `/prediction/agents/run` | roda um ciclo (opcional `agentId`) |
 | POST | `/prediction/agents/evolve` | roda a evolução agora |
 | POST | `/prediction/agents/:id/export` | exporta a estratégia como perfil em `/app/prompts` |
+| GET | `/prediction/agents/export/ranking?format=csv\|json` | baixa o ranking (CSV abre no Excel; JSON traz tese/config) |
+| GET | `/prediction/agents/:id/export-data?section=all&format=json` | baixa a estratégia com os dados de análise |
 | GET | `/prediction/tournament/session` | busca ativa e última busca |
 | POST | `/prediction/tournament/start` | inicia busca (`durationMin` 1–240, `autoLoop`, `maxGenerations`) |
 | POST | `/prediction/tournament/stop` | para a busca ativa |
@@ -187,6 +189,19 @@ nunca ativa sozinho: avaliação e ativação continuam manuais na tela de promp
 (`?profile=lab-*` abre o perfil direto). Reexportar a mesma estratégia atualiza o
 mesmo candidato em vez de duplicar. Links cruzados: lab → prompts (botão e faixa
 "Como usar de verdade") e prompts → lab (cabeçalho da página).
+
+## Exportar dados (CSV/JSON)
+
+Além do perfil, o laboratório exporta os dados brutos de análise:
+
+- **Ranking** (cabeçalho da tabela): **CSV** baixa todas as estratégias com métricas
+  (saldo, lucro, retorno, acertos, calibração, queda, pontos, prontidão); **JSON**
+  inclui ainda tese, config e critérios de cada uma.
+- **Detalhe da estratégia**: **Operações CSV** baixa o histórico de trades;
+  **JSON completo** traz resumo + operações + evolução do saldo + decisões da IA.
+- Rotas: `GET /prediction/agents/export/ranking?format=csv|json` e
+  `GET /prediction/agents/:id/export-data?section=summary|trades|snapshots|decisions|all&format=csv|json`
+  (CSV exige uma seção; `all` só em JSON). CSV usa `;` e BOM para abrir direto no Excel.
 
 Tudo rotulado **SIMULADO**; nenhuma ordem real é enviada.
 

@@ -2320,6 +2320,24 @@ const ARENA_STYLES = `
             <input type="checkbox" [(ngModel)]="showRetired" />
             Mostrar aposentadas
           </label>
+          <button
+            type="button"
+            class="a-btn ghost"
+            (click)="downloadRanking('csv')"
+            title="Baixa o ranking com todas as estratégias e métricas (CSV, abre no Excel)"
+          >
+            <i class="pi pi-download"></i>
+            CSV
+          </button>
+          <button
+            type="button"
+            class="a-btn ghost"
+            (click)="downloadRanking('json')"
+            title="Baixa o ranking com tese, config e critérios (JSON)"
+          >
+            <i class="pi pi-download"></i>
+            JSON
+          </button>
           <span class="a-hint">· Clique em uma estratégia para ver os detalhes</span>
         </header>
         @if (ranked().length) {
@@ -2460,6 +2478,24 @@ const ARENA_STYLES = `
                     [class.pi-spin]="exportingId() === d.id"
                   ></i>
                   {{ exportingId() === d.id ? 'Exportando…' : 'Exportar como perfil' }}
+                </button>
+                <button
+                  type="button"
+                  class="a-btn ghost"
+                  (click)="downloadAgentData(d.id, 'trades', 'csv')"
+                  title="Baixa as operações desta estratégia (CSV, abre no Excel)"
+                >
+                  <i class="pi pi-download"></i>
+                  Operações CSV
+                </button>
+                <button
+                  type="button"
+                  class="a-btn ghost"
+                  (click)="downloadAgentData(d.id, 'all', 'json')"
+                  title="Baixa estratégia, operações, evolução do saldo e decisões (JSON)"
+                >
+                  <i class="pi pi-download"></i>
+                  JSON completo
                 </button>
                 <button type="button" class="a-btn ghost" (click)="closeDetail()">
                   <i class="pi pi-times"></i>
@@ -3254,8 +3290,46 @@ export class PredictionAgentsComponent implements OnDestroy {
       });
   }
 
-  openCreate(): void {
-    this.newName = '';
+  /** Baixa o ranking do laboratório (CSV abre no Excel; JSON traz tese e config). */
+  downloadRanking(format: 'csv' | 'json'): void {
+    if (!this.auth.tenantId()) return;
+    this.downloadBlob(
+      `/prediction/agents/export/ranking?format=${format}`,
+      `lab-estrategias-ranking.${format}`,
+    );
+  }
+
+  /** Baixa os dados de análise de uma estratégia (operações, evolução, decisões). */
+  downloadAgentData(id: string, section: string, format: 'csv' | 'json'): void {
+    if (!this.auth.tenantId()) return;
+    this.downloadBlob(
+      `/prediction/agents/${id}/export-data?section=${section}&format=${format}`,
+      `lab-estrategia-${section}.${format}`,
+    );
+  }
+
+  private downloadBlob(path: string, fallbackName: string): void {
+    this.actionError.set(null);
+    this.api
+      .getBlob(path)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const link = this.doc.createElement('a');
+          link.href = url;
+          link.download = fallbackName;
+          link.click();
+          URL.revokeObjectURL(url);
+          this.showNotice('Arquivo exportado para download.');
+        },
+        error: (err: unknown) => {
+          this.actionError.set(this.messageOf(err, 'Falha ao exportar os dados.'));
+        },
+      });
+  }
+
+  openCreate(): void {    this.newName = '';
     this.newKind = 'quant';
     this.newPreset = PRESETS[0].id;
     this.newBankroll = 1000;

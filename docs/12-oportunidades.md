@@ -53,12 +53,12 @@ Cada item do radar contrário vem com o bloco **"📊 Seguindo o agente (24 mese
 - Em 27/11/2026: **~505 dias** para o próximo halving, fase de acumulação — os fundos de 2016, 2020 e 2024 ocorreram ~500 dias antes do halving (padrão observado, não garantia).
 - O contexto entra no outlook de BTC/ETH (Tracking e tool `get_stock_outlook` do chat) com a tabela de referência dos ciclos.
 
-## Vidente de dicas (análise geral)
+## Analista de dicas (análise geral)
 
 - Varre o universo (B3, EUA e cripto), identifica o **padrão que cada papel vive agora** (teste de suporte, RSI em sobrevenda ou cruzamento da MM50) e puxa o histórico desse padrão no próprio papel.
 - **Nota 0–100**: acerto suavizado (Laplace) + retorno médio em 10 pregões + ajuste pelo veredito atual (Oportunidade +10, Evitar −15). Só entra com **8+ casos**.
 - Ordena o ranking e mostra **qual padrão tem funcionado melhor no universo** (acerto ponderado e retorno médio em 10/20 pregões).
-- Atalhos para abrir no Tracking ou salvar na watchlist. Amostra pequena não entra — evita "vidente" com 3 casos.
+- Atalhos para abrir no Tracking ou salvar na watchlist. Amostra pequena não entra — evita sinal com 3 casos.
 
 ## Dicas de ação (postura de conselho)
 - Cada dica vem com **veredito** (`Oportunidade`, `Aguardar`, `Evitar`), **gatilho de confirmação** e **o que invalida** a leitura, além dos números que a sustentam.
